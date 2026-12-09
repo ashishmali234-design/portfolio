@@ -22,9 +22,9 @@ export const metadata: Metadata = {
   title: "Ashish Mali (Ashish C Mali) | UI/UX & Product Designer",
   description:
     "Official portfolio of Ashish Mali (Ashish C Mali) – Product Designer & UI/UX Specialist at Bajaj Finance crafting high-converting design systems, intuitive digital experiences, and scalable products.",
-  applicationName: "Ashish C Mali",
+  applicationName: "Ashish Mali",
   appleWebApp: {
-    title: "Ashish C Mali",
+    title: "Ashish Mali",
     statusBarStyle: "black-translucent",
     capable: true,
   },
@@ -50,25 +50,28 @@ export const metadata: Metadata = {
     "Ashish Mali Pune",
     "Ashish C Mali Designer",
   ],
-  authors: [{ name: "Ashish Mali (Ashish C Mali)", url: "https://ashishmali.vercel.app" }],
+  authors: [{ name: "Ashish Mali (Ashish C Mali)", url: "https://ashishmali.vercel.app/" }],
   creator: "Ashish Mali (Ashish C Mali)",
   publisher: "Ashish Mali (Ashish C Mali)",
   alternates: {
     canonical: "https://ashishmali.vercel.app/",
   },
   icons: {
-    icon: [{ url: "/favicon.svg", type: "image/svg+xml" }],
-    shortcut: "/favicon.svg",
-    apple: "/favicon.svg",
+    icon: [
+      { url: "/favicon.svg?v=4", type: "image/svg+xml", sizes: "any" },
+      { url: "/icon.svg?v=4", type: "image/svg+xml", sizes: "96x96" },
+    ],
+    shortcut: "/favicon.svg?v=4",
+    apple: "/favicon.svg?v=4",
   },
   openGraph: {
     title: "Ashish Mali (Ashish C Mali) | UI/UX Designer & Product Designer",
     description:
       "Explore selected case studies, interactive prototypes, and scalable design systems by Ashish Mali (Ashish C Mali) – Product Designer at Bajaj Finance.",
-    url: "https://ashishmali.vercel.app",
-    siteName: "Ashish C Mali",
+    url: "https://ashishmali.vercel.app/",
+    siteName: "Ashish Mali",
     locale: "en_US",
-    type: "profile",
+    type: "website",
     images: [
       {
         url: "https://ashishmali.vercel.app/opengraph-image.png?v=3",
@@ -112,25 +115,28 @@ export const viewport = {
   initialScale: 1,
 };
 
+// Dedicated standalone WebSite JSON-LD per Google Search Site Names guidelines
+const websiteSiteNameSchema = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "@id": "https://ashishmali.vercel.app/#website",
+  name: "Ashish Mali",
+  alternateName: [
+    "Ashish C Mali",
+    "Ashish Mali Portfolio",
+    "Ashish C Mali Portfolio",
+  ],
+  url: "https://ashishmali.vercel.app/",
+  description:
+    "Official portfolio of Ashish Mali (Ashish C Mali) – Product Designer & UI/UX Specialist.",
+  publisher: {
+    "@id": "https://ashishmali.vercel.app/#person",
+  },
+};
+
 const jsonLdSchema = {
   "@context": "https://schema.org",
   "@graph": [
-    {
-      "@type": "WebSite",
-      "@id": "https://ashishmali.vercel.app/#website",
-      url: "https://ashishmali.vercel.app/",
-      name: "Ashish C Mali",
-      alternateName: [
-        "Ashish Mali",
-        "Ashish C Mali Portfolio",
-        "Ashish Mali Portfolio",
-        "Ashish",
-      ],
-      description: "Official portfolio of Ashish Mali (Ashish C Mali) – Product Designer & UI/UX Specialist.",
-      publisher: {
-        "@id": "https://ashishmali.vercel.app/#person",
-      },
-    },
     {
       "@type": "ProfilePage",
       "@id": "https://ashishmali.vercel.app/#profilepage",
@@ -282,6 +288,10 @@ export default function RootLayout({
   return (
     <html lang="en" className="scroll-smooth">
       <head>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSiteNameSchema) }}
+        />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdSchema) }}

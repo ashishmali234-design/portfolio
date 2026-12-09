@@ -14,7 +14,7 @@ const interFont = Inter({
 const rubikFont = Rubik({
   subsets: ["latin"],
   variable: "--font-rubik",
-  weight: ["300", "400", "500", "700", "900"],
+  weight: ["300", "400", "500", "600", "700", "900"],
 });
 
 export const metadata: Metadata = {
@@ -32,15 +32,12 @@ export const metadata: Metadata = {
     "Ashish",
     "Ashish Mali",
     "Ashish C Mali",
-    "Ashishcmali",
     "Ashish Mali Portfolio",
     "Ashish C Mali Portfolio",
     "Ashish Mali UI UX Designer",
     "Ashish Mali Product Designer",
     "Ashish Mali Bajaj Finance",
     "UI UX Designer Pune",
-    "UI UX Designer",
-    "Product Designer",
     "Product Designer Pune",
     "Fintech UI UX Designer",
     "Interaction Designer",

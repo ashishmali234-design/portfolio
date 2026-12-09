@@ -8,13 +8,13 @@ import "./globals.css";
 const interFont = Inter({
   subsets: ["latin"],
   variable: "--font-inter",
-  weight: ["100", "200", "300", "400", "500", "600", "700", "800", "900"],
+  display: "swap",
 });
 
 const rubikFont = Rubik({
   subsets: ["latin"],
   variable: "--font-rubik",
-  weight: ["300", "400", "500", "600", "700", "900"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -286,7 +286,7 @@ export default function RootLayout({
   const clarityId = process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID || "yawy26zbqe";
 
   return (
-    <html lang="en" className="scroll-smooth">
+    <html lang="en" className={`scroll-smooth ${interFont.variable} ${rubikFont.variable}`}>
       <head>
         <script
           type="application/ld+json"
@@ -309,7 +309,7 @@ export default function RootLayout({
         )}
       </head>
       <body
-        className={`${interFont.variable} ${rubikFont.variable} antialiased bg-[#121212] text-white`}
+        className={`${interFont.className} ${interFont.variable} ${rubikFont.variable} font-sans antialiased bg-[#121212] text-white`}
       >
         {children}
         <VisitorTracker />

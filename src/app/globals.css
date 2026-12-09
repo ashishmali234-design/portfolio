@@ -10,7 +10,7 @@
   --muted: #888888;
   --glass-bg: rgba(18, 18, 18, 0.7);
   --glass-border: rgba(255, 255, 255, 0.08);
-  --glass-glow: rgba(168, 85, 247, 0.15);
+  --glass-glow: rgba(255, 224, 130, 0.1);
 }
 
 * {
@@ -64,8 +64,8 @@ body {
 
 .glass-card:hover {
   background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(168, 85, 247, 0.3);
-  box-shadow: 0 12px 40px 0 rgba(168, 85, 247, 0.15), 0 0 0 1px rgba(168, 85, 247, 0.2);
+  border-color: rgba(255, 224, 130, 0.24);
+  box-shadow: 0 12px 36px 0 rgba(255, 224, 130, 0.08), 0 0 0 1px rgba(255, 224, 130, 0.12);
   transform: translateY(-4px);
 }
 
@@ -139,4 +139,3 @@ body {
 .scrollbar-none::-webkit-scrollbar {
   display: none; /* Chrome, Safari and Opera */
 }
-

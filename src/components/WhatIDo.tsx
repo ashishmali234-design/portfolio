@@ -11,48 +11,48 @@ export default function WhatIDo() {
       description: "Designing intelligent and user-focused digital experiences by combining UX strategy, modern UI, and AI-powered workflows. Using AI tools to speed up ideation, content generation, interaction concepts, user experience improvements, and creative production.",
       icon: <Bot className="w-5 h-5 text-white" />,
       iconBg: "bg-white/5 border-white/10 text-white",
-      hoverStyle: "hover:border-indigo-500/30 hover:shadow-[0_0_30px_rgba(99,102,241,0.12)]",
-      glowColor: "from-indigo-500/5 to-transparent"
+      hoverStyle: "hover:border-[#FFE082]/25 hover:shadow-[0_0_28px_rgba(255,224,130,0.08)]",
+      glowColor: "from-[#FFE082]/[0.03] to-transparent"
     },
     {
       title: "Product & UX Design",
       description: "Creating user flows, wireframes, prototypes, and scalable UI systems for web and mobile products focused on usability and business impact.",
       icon: <Layers className="w-5 h-5 text-white" />,
       iconBg: "bg-white/5 border-white/10 text-white",
-      hoverStyle: "hover:border-emerald-500/30 hover:shadow-[0_0_30px_rgba(16,185,129,0.12)]",
-      glowColor: "from-emerald-500/5 to-transparent"
+      hoverStyle: "hover:border-[#FFE082]/25 hover:shadow-[0_0_28px_rgba(255,224,130,0.08)]",
+      glowColor: "from-[#FFE082]/[0.03] to-transparent"
     },
     {
       title: "Financial Product Experiences",
       description: "Designing digital journeys for Gold Loan, Personal Loan, INSTA EMI, EDC onboarding, merchant ecosystems, and enterprise platforms.",
       icon: <TrendingUp className="w-5 h-5 text-white" />,
       iconBg: "bg-white/5 border-white/10 text-white",
-      hoverStyle: "hover:border-amber-500/30 hover:shadow-[0_0_30px_rgba(245,158,11,0.12)]",
-      glowColor: "from-amber-500/5 to-transparent"
+      hoverStyle: "hover:border-[#FFE082]/25 hover:shadow-[0_0_28px_rgba(255,224,130,0.08)]",
+      glowColor: "from-[#FFE082]/[0.03] to-transparent"
     },
     {
       title: "Creative & Motion Content",
       description: "Creating training videos, banners, GIFs, and digital creatives that enhance communication, engagement, and product understanding.",
       icon: <Video className="w-5 h-5 text-white" />,
       iconBg: "bg-white/5 border-white/10 text-white",
-      hoverStyle: "hover:border-rose-500/30 hover:shadow-[0_0_30px_rgba(244,63,94,0.12)]",
-      glowColor: "from-rose-500/5 to-transparent"
+      hoverStyle: "hover:border-[#FFE082]/25 hover:shadow-[0_0_28px_rgba(255,224,130,0.08)]",
+      glowColor: "from-[#FFE082]/[0.03] to-transparent"
     },
     {
       title: "Design Systems & Consistency",
       description: "Building scalable design systems and reusable components to maintain consistency across products and platforms.",
       icon: <Grid className="w-5 h-5 text-white" />,
       iconBg: "bg-white/5 border-white/10 text-white",
-      hoverStyle: "hover:border-cyan-500/30 hover:shadow-[0_0_30px_rgba(34,211,238,0.12)]",
-      glowColor: "from-cyan-500/5 to-transparent"
+      hoverStyle: "hover:border-[#FFE082]/25 hover:shadow-[0_0_28px_rgba(255,224,130,0.08)]",
+      glowColor: "from-[#FFE082]/[0.03] to-transparent"
     },
     {
       title: "Emerging Technology Exploration",
       description: "Exploring AI, automation, immersive interfaces, and future-focused digital experiences to create smarter and more intuitive products.",
       icon: <Sparkles className="w-5 h-5 text-white" />,
       iconBg: "bg-white/5 border-white/10 text-white",
-      hoverStyle: "hover:border-purple-500/30 hover:shadow-[0_0_30px_rgba(168,85,247,0.12)]",
-      glowColor: "from-purple-500/5 to-transparent"
+      hoverStyle: "hover:border-[#FFE082]/25 hover:shadow-[0_0_28px_rgba(255,224,130,0.08)]",
+      glowColor: "from-[#FFE082]/[0.03] to-transparent"
     }
   ];
 

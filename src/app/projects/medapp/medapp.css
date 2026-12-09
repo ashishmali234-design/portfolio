@@ -1,0 +1,9 @@
+/* Scoped to MedApp; the portfolio homepage remains dark. */
+.medapp-light {color-scheme:light; background:#fff; color:#191e2b;}
+.medapp-light .medapp-hero {background:linear-gradient(125deg,#eef2ff 0%,#f7faff 70%,#fff 100%); border-radius:24px; padding-inline:clamp(20px,4vw,48px); margin-block:24px;}
+.medapp-light section[id] {scroll-margin-top:120px;}
+.medapp-light section[id] h2 {max-width:900px;}
+.medapp-light header {box-shadow:0 3px 18px rgba(25,30,43,.05);}
+.medapp-light a:focus-visible {outline-color:#005cc5;}
+.medapp-light ::selection {background:#d5e7ff;color:#191e2b;}
+@media (max-width:640px){.medapp-light .medapp-hero{border-radius:18px;margin-block:14px;}}

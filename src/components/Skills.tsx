@@ -290,7 +290,7 @@ export default function Skills() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.6, delay: 0.1 }}
-            className="glass-card p-8 rounded-3xl md:col-span-2 flex flex-col justify-between min-h-[350px] hover:border-amber-500/30"
+            className="glass-card p-8 rounded-3xl md:col-span-2 flex flex-col justify-between min-h-[350px] hover:border-[#FFE082]/25"
           >
             <div>
               <div className="flex items-center gap-3 mb-6">
@@ -310,7 +310,7 @@ export default function Skills() {
                 {capabilities.map((skill) => (
                   <span
                     key={skill}
-                    className="text-[10px] md:text-xs font-semibold tracking-wide text-white/80 bg-white/5 border border-white/10 px-3 py-1.5 rounded-xl hover:bg-amber-500/15 hover:border-amber-500/30 hover:text-white transition-all cursor-default"
+                    className="text-[10px] md:text-xs font-semibold tracking-wide text-white/80 bg-white/5 border border-white/10 px-3 py-1.5 rounded-xl hover:bg-[#FFE082]/10 hover:border-[#FFE082]/25 hover:text-white transition-all cursor-default"
                   >
                     {skill}
                   </span>
@@ -325,7 +325,7 @@ export default function Skills() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.6, delay: 0.2 }}
-            className="glass-card p-8 rounded-3xl flex flex-col justify-between min-h-[350px] hover:border-purple-500/30 relative overflow-hidden"
+            className="glass-card p-8 rounded-3xl flex flex-col justify-between min-h-[350px] hover:border-[#FFE082]/25 relative overflow-hidden"
           >
             <div className="absolute -right-10 -bottom-10 w-40 h-40 bg-purple-500/10 rounded-full blur-[40px] pointer-events-none" />
             
@@ -350,7 +350,7 @@ export default function Skills() {
                     className={`flex items-center gap-2 text-[10px] md:text-xs px-2.5 py-2 rounded-xl border transition-all ${
                       tool.highlight
                         ? "bg-gradient-to-r from-amber-500/10 to-yellow-600/10 border-amber-500/30 text-amber-300 font-semibold shadow-lg shadow-amber-500/5 animate-pulse col-span-2"
-                        : "bg-white/5 border-white/5 text-white/70 hover:border-purple-500/20 hover:text-white"
+                        : "bg-white/5 border-white/5 text-white/70 hover:border-[#FFE082]/20 hover:text-white"
                     }`}
                   >
                     <div className="shrink-0">{tool.icon}</div>

@@ -41,7 +41,7 @@ const QUESTIONS = [
   "What does Ashish do?",
   "What skills does Ashish have?",
   "What has Ashish worked on?",
-  "Why should we hire Ashish?",
+  "Why should you hire Ashish?",
 ];
 
 function GoldStars({ className }: { className?: string }) {
@@ -90,8 +90,10 @@ interface Props {
   children: ReactNode;
 }
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
-const ease = [0.22, 1, 0.36, 1] as const;
 const MORPH_SECONDS = 0.72;
+// One shared, interruption-safe progress curve for width, position and height.
+const morphEase = (t: number) => t * t * (3 - 2 * t);
+type Geometry = { bottom: number; x: number; w: number };
 
 // The same portal host moves into the actual footer slot. While docked,
 // browser layout (not a scroll animation) moves it with the page.
@@ -103,7 +105,8 @@ export default function AshliSearchBar({ input, onInputChange, onSend, onOpen, i
   const [size, setSize] = useState({ bar: 58, panel: 500 });
   const [focused, setFocused] = useState(false);
   const [placeholder, setPlaceholder] = useState(QUESTIONS[0]);
-  const previousOpen = useRef(isOpen);
+  const previousMode = useRef<string | null>(null);
+  const [holdLock, setHoldLock] = useState(isOpen);
   const previousReady = useRef<boolean | null>(null);
   const focusedRef = useRef(false);
   const typing = useRef({ phrase: 0, chars: 0, deleting: false, hold: 0 });
@@ -119,98 +122,104 @@ export default function AshliSearchBar({ input, onInputChange, onSend, onOpen, i
     return () => { node.remove(); };
   }, []);
 
-  usePortfolioScrollLock(isOpen);
+  // Keep the page still until the close animation is complete.
+  useLayoutEffect(() => {
+    if (isOpen) { setHoldLock(true); return; }
+    if (!holdLock) return;
+    const timer = window.setTimeout(() => setHoldLock(false), reduce ? 0 : MORPH_SECONDS * 1000);
+    return () => window.clearTimeout(timer);
+  }, [isOpen, holdLock, reduce]);
+  usePortfolioScrollLock(isOpen || holdLock);
 
   useLayoutEffect(() => {
     if (!host) return;
+    const portal = host;
     let frame = 0;
-    let settle = 0;
-    let transitioning = false;
-    const fixed = (bottom: number, x: number, w: number) => {
+    let morph: { from: Geometry; started: number; duration: number } | null = null;
+    const fixed = ({bottom,x,w}: Geometry) => {
       if (host.parentElement !== document.body) document.body.appendChild(host);
       host.className = styles.positioner;
-      Object.assign(host.style, { position: "fixed", top: `${bottom}px`, left: `${x}px`, width: `${w}px`, transform: "translate(-50%, -100%)" });
+      Object.assign(host.style, { position: "fixed", top: `${bottom}px`, left: `${x}px`, width: `${w}px`, transform: "translate(-50%, -100%)", transition: "none" });
     };
     const dock = (slot: HTMLElement) => {
       if (host.parentElement !== slot) slot.appendChild(host);
       host.className = `${styles.positioner} ${styles.docked}`;
       Object.assign(host.style, { position: "relative", top: "auto", left: "auto", width: "100%", transform: "none", transition: "none" });
     };
-    const measure = (toggle = false) => {
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(() => { frame = 0; measure(); });
+    };
+    function measure() {
       const vw = document.documentElement.clientWidth || window.innerWidth;
       const vv = window.visualViewport;
       const vh = vv?.height ?? window.innerHeight;
       const offset = vv?.offsetTop ?? 0;
-      const mobile = vw < 768;
-      const gutter = mobile ? 24 : 48;
+      const gutter = vw < 768 ? 24 : 48;
       const bar = vw < 640 ? 58 : 64;
       const y = window.scrollY;
       const home = pathname === "/";
-      // Philosophy fades to zero at 2700px in the existing Overlay.
-      // The canvas, scroll thresholds and loader are otherwise unchanged.
-      const nowReady = !home || Boolean(document.getElementById("what-i-do") && y >= ASHLI_REVEAL_SCROLL_Y);
+      // A small return-only hysteresis avoids repeated morphs near the threshold.
+      const threshold = ASHLI_REVEAL_SCROLL_Y - (previousReady.current ? 64 : 0);
+      const nowReady = !home || Boolean(document.getElementById("what-i-do") && y >= threshold);
+      if (previousReady.current !== nowReady) {
+        previousReady.current = nowReady;
+        setReady(nowReady);
+      }
       const keyboard = Boolean(vv && vh < window.innerHeight - 120);
       const floatBottom = offset + vh - (keyboard ? 12 : 24);
       const floatWidth = Math.max(56, Math.min(530, vw - 2 * gutter));
-      let bottom = floatBottom;
-      let x = vw / 2;
-      let w = floatWidth;
+      const target: Geometry = { bottom: floatBottom, x: vw / 2, w: floatWidth };
       const slot = home ? document.getElementById("ashli-dock-slot") : null;
       const r = slot?.getBoundingClientRect();
       const canDock = Boolean(nowReady && slot && r && r.width > 0 && r.bottom <= floatBottom && !keyboard);
       if (nowReady && r && r.width > 0 && !keyboard) {
         const progress = clamp((floatBottom + 100 - r.bottom) / 100, 0, 1);
-        w += (r.width - w) * progress;
-        x += (r.left + r.width / 2 - x) * progress;
-        bottom = Math.min(floatBottom, r.bottom);
+        target.w += (r.width - target.w) * progress;
+        target.x += (r.left + r.width / 2 - target.x) * progress;
+        target.bottom = Math.min(floatBottom, r.bottom);
       }
-      if (focusedRef.current && host.parentElement !== slot) { bottom = floatBottom; w = floatWidth; x = vw / 2; }
-      const modeChanged = previousReady.current !== null && previousReady.current !== nowReady;
-      previousReady.current = nowReady;
-      setReady(nowReady);
-      if (!nowReady && !isOpen) {
-        bottom = offset + vh - 24;
-        w = 56;
-        x = vw - gutter - w / 2;
+      const mode = isOpen ? "open" : nowReady ? "floating" : "compact";
+      if (previousMode.current === "open" && !isOpen) {
+        const active = document.activeElement;
+        if (active instanceof HTMLInputElement && portal.contains(active)) active.blur();
       }
+      if (focusedRef.current && portal.parentElement !== slot) {
+        Object.assign(target, { bottom: floatBottom, w: floatWidth, x: vw / 2 });
+      }
+      if (mode === "compact") Object.assign(target, { bottom: offset + vh - 24, w: 56, x: vw - gutter - 28 });
+      if (isOpen) Object.assign(target, { bottom: floatBottom, w: Math.min(560, vw - 2 * gutter), x: vw / 2 });
       const panel = Math.max(bar, Math.min(600, vh - (keyboard ? 24 : 48)));
       setSize(old => old.bar === bar && old.panel === panel ? old : { bar, panel });
-      if (isOpen) { bottom = floatBottom; w = Math.min(560, vw - 2 * gutter); x = vw / 2; }
-      if ((toggle || modeChanged) && !reduce && !keyboard) {
-        window.clearTimeout(settle);
-        const duration = modeChanged && !toggle && !isOpen ? 0.9 : MORPH_SECONDS;
-        const before = host.getBoundingClientRect();
-        host.style.transition = "none";
-        if (before.width && before.height) fixed(before.bottom, before.left + before.width/2, before.width);
-        else fixed(bottom,x,w);
-        void host.offsetWidth;
-        transitioning = true;
-        const timing = `${duration}s cubic-bezier(.22,1,.36,1)`;
-        host.style.transition = modeChanged && !toggle && !isOpen
-          ? `top ${timing}, left ${timing}, width .76s cubic-bezier(.22,1,.36,1) .10s`
-          : `top ${timing}, left ${timing}, width ${timing}`;
-        fixed(bottom,x,w);
-        settle = window.setTimeout(() => { transitioning = false; host.style.transition = "none"; measure(); }, duration * 1000 + 35);
-        return;
+
+      // Start only on a true mode change. Never restart for each scroll event.
+      // If interrupted, start from the geometry currently on screen.
+      if (previousMode.current !== mode) {
+        const previous = previousMode.current;
+        previousMode.current = mode;
+        if (previous !== null && !reduce) {
+          const before = portal.getBoundingClientRect();
+          if (before.width > 0 && before.height > 0) {
+            const from = { bottom: before.bottom, x: before.left + before.width / 2, w: before.width };
+            morph = { from, started: performance.now(), duration: MORPH_SECONDS * 1000 };
+            fixed(from);
+          }
+        }
       }
-      if (transitioning && !keyboard) return;
-      if (transitioning) { window.clearTimeout(settle); transitioning = false; }
-      host.style.transition = "none";
-      // Never reparent a focused input during typing; it could close the keyboard.
-      // Reconcile the position as soon as focus is released.
-      if (!isOpen && focusedRef.current && host.parentElement === slot) return;
+      if (morph && !reduce) {
+        const progress = clamp((performance.now() - morph.started) / morph.duration, 0, 1);
+        const t = morphEase(progress);
+        const { from } = morph;
+        fixed({ bottom: from.bottom + (target.bottom - from.bottom) * t, x: from.x + (target.x - from.x) * t, w: from.w + (target.w - from.w) * t });
+        if (progress < 1) { schedule(); return; }
+        morph = null;
+      }
+      if (!isOpen && focusedRef.current && portal.parentElement === slot) return;
+      // Reparent only at the end of the morph; normal scrolling is then native.
       if (!isOpen && canDock && slot && !focusedRef.current) dock(slot);
-      else fixed(bottom,x,w);
-    };
-    const toggle = previousOpen.current !== isOpen;
-    previousOpen.current = isOpen;
-    measure(toggle);
-    const schedule = () => {
-      if (frame) return;
-      frame = requestAnimationFrame(() => { frame = 0; measure(); });
-    };
-    const onScroll = () => schedule();
-    window.addEventListener("scroll", onScroll, { passive: true });
+      else fixed(target);
+    }
+    measure();
+    window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
     window.visualViewport?.addEventListener("resize", schedule);
     window.visualViewport?.addEventListener("scroll", schedule);
@@ -223,14 +232,12 @@ export default function AshliSearchBar({ input, onInputChange, onSend, onOpen, i
     mo.observe(main ?? document.body, { childList: true, subtree: true });
     return () => {
       if (frame) cancelAnimationFrame(frame);
-      window.clearTimeout(settle);
-      window.removeEventListener("scroll", onScroll); window.removeEventListener("resize", schedule);
+      window.removeEventListener("scroll", schedule); window.removeEventListener("resize", schedule);
       window.visualViewport?.removeEventListener("resize", schedule); window.visualViewport?.removeEventListener("scroll", schedule);
       host.removeEventListener("focusout", schedule);
       ro.disconnect(); mo.disconnect();
     };
   }, [host, pathname, isOpen, reduce]);
-
   useLayoutEffect(() => {
     if (!host) return;
     host.style.visibility = "visible";
@@ -254,11 +261,11 @@ export default function AshliSearchBar({ input, onInputChange, onSend, onOpen, i
 
   if (!host) return null;
   return <>
-    {isOpen && createPortal(<div className={styles.backdrop} aria-hidden="true" />, document.body)}
+    {(isOpen || holdLock) && createPortal(<motion.div className={styles.backdrop} aria-hidden="true" initial={{ opacity: 0 }} animate={{ opacity: isOpen ? 1 : 0 }} transition={{ duration: reduce ? 0 : MORPH_SECONDS, ease: morphEase }} />, document.body)}
     {createPortal(
-      <motion.div className={`${styles.surface} ${isOpen ? styles.expanded : ""} ${compact ? styles.compact : ""}`} initial={false} animate={{ height: isOpen ? size.panel : compact ? 56 : size.bar, borderRadius: isOpen ? 26 : compact ? 28 : size.bar / 2 }} transition={{ duration: reduce ? 0 : MORPH_SECONDS, ease: [...ease] as [number, number, number, number] }}>
+      <motion.div className={`${styles.surface} ${isOpen ? styles.expanded : ""} ${compact ? styles.compact : ""}`} initial={false} animate={{ height: isOpen ? size.panel : compact ? 56 : size.bar, borderRadius: isOpen ? 26 : compact ? 28 : size.bar / 2 }} transition={{ duration: reduce ? 0 : MORPH_SECONDS, ease: morphEase }}>
         <AnimatePresence initial={false}>
-          {isOpen && <motion.div key="conversation" className={styles.conversation} initial={{ opacity: 0, y: 10, filter: "blur(5px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} exit={{ opacity: 0, y: 5, filter: "blur(3px)", transition: { duration: reduce ? 0 : 0.16 } }} transition={{ duration: reduce ? 0 : 0.32, delay: reduce ? 0 : 0.15 }}>{children}</motion.div>}
+          {isOpen && <motion.div key="conversation" className={styles.conversation} initial={{ opacity: 0, y: 10, filter: "blur(5px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} exit={{ opacity: 0, y: 5, filter: "blur(5px)", transition: { duration: reduce ? 0 : 0.23, ease: "easeInOut" } }} transition={{ duration: reduce ? 0 : 0.42, delay: reduce ? 0 : 0.18, ease: "easeInOut" }}>{children}</motion.div>}
         </AnimatePresence>
         <button
           type="button"

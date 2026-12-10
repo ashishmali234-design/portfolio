@@ -5,6 +5,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Send, CheckCircle2 } from "lucide-react";
 import Typewriter from "./Typewriter";
 
+import { AshliDockSection } from "./AshliSearchBar";
+
 // Custom official LinkedIn SVG Icon Component (Filled Variant)
 const LinkedinIcon = (props: React.SVGProps<SVGSVGElement>) => (
   <svg
@@ -179,7 +181,11 @@ export default function Contact() {
           </div>
         </motion.div>
 
-        {/* Footer */}
+        
+<AshliDockSection />
+
+{/* Footer */}
+
         <div className="mt-24 pt-12 border-t border-white/5 relative w-full flex flex-col md:flex-row md:items-center md:justify-between gap-6 md:gap-4 text-center md:text-left">
           {/* Left Side: Brand Logo and Name */}
           <div className="flex justify-center md:justify-start">

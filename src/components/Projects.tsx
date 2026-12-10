@@ -83,9 +83,10 @@ export default function Projects({
       <div className="max-w-6xl mx-auto">
         <div className="mb-16 text-left">
           <motion.span
-            initial={{ opacity: 0, x: -20 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
+            data-portfolio-reveal="true"
+            initial={{ opacity: 0, x: -20, filter: "blur(4px)" }}
+            whileInView={{ opacity: 1, x: 0, filter: "blur(0px)" }}
+            viewport={{ once: false, amount: 0.12 }}
             transition={{ duration: 0.6 }}
             className="text-xs font-bold tracking-[0.3em] text-amber-400 uppercase block mb-3"
           >
@@ -93,9 +94,10 @@ export default function Projects({
           </motion.span>
 
           <motion.h2
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
+            data-portfolio-reveal="true"
+            initial={{ opacity: 0, y: 20, filter: "blur(4px)" }}
+            whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            viewport={{ once: false, amount: 0.12 }}
             transition={{ duration: 0.8 }}
             className="text-4xl md:text-6xl font-black tracking-tight text-white uppercase min-h-[1.2em]"
           >
@@ -127,9 +129,10 @@ export default function Projects({
             return (
               <motion.div
                 key={project.title}
-                initial={{ opacity: 0, y: 40 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-20px" }}
+                data-portfolio-reveal="true"
+                initial={{ opacity: 0, y: 40, filter: "blur(4px)" }}
+                whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                viewport={{ once: false, amount: 0.12, margin: "-20px" }}
                 transition={{
                   duration: 0.8,
                   delay: index * 0.15,

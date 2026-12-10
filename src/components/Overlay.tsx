@@ -23,6 +23,7 @@ function formatProperCase(raw: string): string {
 export default function Overlay() {
   const { scrollY } = useScroll();
 
+  const [isHeroVisible, setIsHeroVisible] = useState(true);
   const [isSection2Visible, setIsSection2Visible] = useState(false);
   const [isSection3Visible, setIsSection3Visible] = useState(false);
   const [greetingHeader, setGreetingHeader] = useState("HELLO! I'M");
@@ -60,17 +61,13 @@ export default function Overlay() {
       }
     }
 
-    if (scrollY.get() >= 450) setIsSection2Visible(true);
-    if (scrollY.get() >= 1650) setIsSection3Visible(true);
-
-    return scrollY.on("change", (latest) => {
-      if (latest >= 450) {
-        setIsSection2Visible(true);
-      }
-      if (latest >= 1650) {
-        setIsSection3Visible(true);
-      }
-    });
+    const syncTitles = (latest: number) => {
+      setIsHeroVisible(latest < 200);
+      setIsSection2Visible(latest >= 450 && latest < 1500);
+      setIsSection3Visible(latest >= 1650 && latest < 2700);
+    };
+    syncTitles(scrollY.get());
+    return scrollY.on("change", syncTitles);
   }, [scrollY]);
 
   // Section 1 Transforms (Hero, centered)
@@ -109,14 +106,14 @@ export default function Overlay() {
               {greetingHeader}
             </span>
             <h1 className="text-[44px] md:text-8xl font-bold tracking-tight text-white select-none uppercase leading-none min-h-[1.1em]">
-              <Typewriter text="Ashish Mali" delay={150} speed={50} />
+              <Typewriter text="Ashish Mali" trigger={isHeroVisible} delay={150} speed={50} />
             </h1>
             <h2 className="text-[22px] md:text-4xl font-semibold tracking-tight text-amber-400 select-none uppercase mt-3 min-h-[1.2em]">
-              <Typewriter text="Product Designer" delay={900} speed={40} />
+              <Typewriter text="Product Designer" trigger={isHeroVisible} delay={900} speed={40} />
             </h2>
             <motion.p 
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
+              initial={{ opacity: 0, y: 8, filter: "blur(5px)" }}
+              animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
               transition={{ delay: 1.6, duration: 0.6, ease: "easeOut" }}
               onAnimationComplete={() => {
                 if (typeof window !== "undefined") {

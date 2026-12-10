@@ -131,6 +131,11 @@ body {
   }
 }
 
+/* Only the new viewport reveal elements: reduced-motion alternative. */
+@media (prefers-reduced-motion: reduce) {
+  [data-portfolio-reveal] { opacity: 1 !important; transform: none !important; filter: none !important; }
+}
+
 /* Hide scrollbar utility */
 .scrollbar-none {
   scrollbar-width: none; /* Firefox */

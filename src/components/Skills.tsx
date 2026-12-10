@@ -262,18 +262,20 @@ export default function Skills() {
         {/* Section Header: My Expertise */}
         <div className="mb-16 text-left">
           <motion.span
-            initial={{ opacity: 0, x: -20 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
+            data-portfolio-reveal="true"
+            initial={{ opacity: 0, x: -20, filter: "blur(4px)" }}
+            whileInView={{ opacity: 1, x: 0, filter: "blur(0px)" }}
+            viewport={{ once: false, amount: 0.12 }}
             transition={{ duration: 0.6 }}
             className="text-xs font-bold tracking-[0.3em] text-amber-400 uppercase block mb-3"
           >
             TECHNOLOGIES & TOOLS
           </motion.span>
           <motion.h2
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
+            data-portfolio-reveal="true"
+            initial={{ opacity: 0, y: 20, filter: "blur(4px)" }}
+            whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            viewport={{ once: false, amount: 0.12 }}
             transition={{ duration: 0.8 }}
             className="text-4xl md:text-5xl font-black tracking-tight text-white uppercase min-h-[1.2em]"
           >
@@ -286,9 +288,10 @@ export default function Skills() {
           
           {/* Card 1: Core Expertise (col-span-2) */}
           <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
+            data-portfolio-reveal="true"
+            initial={{ opacity: 0, y: 30, filter: "blur(4px)" }}
+            whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            viewport={{ once: false, amount: 0.12 }}
             transition={{ duration: 0.6, delay: 0.1 }}
             className="glass-card p-8 rounded-3xl md:col-span-2 flex flex-col justify-between min-h-[350px] hover:border-[#FFE082]/25"
           >
@@ -321,9 +324,10 @@ export default function Skills() {
 
           {/* Card 2: AI & Design Stack (col-span-1) */}
           <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
+            data-portfolio-reveal="true"
+            initial={{ opacity: 0, y: 30, filter: "blur(4px)" }}
+            whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            viewport={{ once: false, amount: 0.12 }}
             transition={{ duration: 0.6, delay: 0.2 }}
             className="glass-card p-8 rounded-3xl flex flex-col justify-between min-h-[350px] hover:border-[#FFE082]/25 relative overflow-hidden"
           >
@@ -366,9 +370,10 @@ export default function Skills() {
 
       {/* Standalone Full-Width "My Toolkit" Section */}
       <motion.div
-        initial={{ opacity: 0, y: 30 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true }}
+        data-portfolio-reveal="true"
+        initial={{ opacity: 0, y: 30, filter: "blur(4px)" }}
+        whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+        viewport={{ once: false, amount: 0.12 }}
         transition={{ duration: 0.8, delay: 0.1 }}
         className="w-full relative overflow-hidden"
       >

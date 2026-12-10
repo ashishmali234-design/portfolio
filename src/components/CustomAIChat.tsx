@@ -568,21 +568,6 @@ if (isOpen && el) {
 
   return (
     <>
-      
-{/* Golden AI Search Bar */}
-<AshliSearchBar
-  input={input}
-  onInputChange={setInput}
-  isOpen={isOpen}
-  isLoading={isLoading}
-  onReadyChange={setIsSearchReady}
-  onOpen={() => {
-    setIsOpen(true);
-    setShowWelcome(false);
-  }}
-  onSend={() => {
-    if (!input.trim() || isLoading) return;
-    setIsOpen(true);
 
 {/* Original AI trigger during Hero */}
 {!isSearchReady && !isOpen && (

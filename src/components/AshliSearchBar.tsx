@@ -2,7 +2,8 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { animate, AnimatePresence, motion, useMotionValue, useReducedMotion } from "framer-motion";
+import type { ReactNode } from "react";
 import styles from "./AshliSearchBar.module.css";
 
 const QUESTIONS = [
@@ -37,41 +38,22 @@ function GoldStars({ className }: { className?: string }) {
   );
 }
 
-/** Insert immediately before the existing footer in Contact.tsx. */
 export function AshliDockSection() {
   const reduce = useReducedMotion();
+  const hidden = { opacity: 0, y: 22, filter: "blur(9px)" };
+  const shown = { opacity: 1, y: 0, filter: "blur(0px)" };
   return (
     <section id="ashli-intelligence" className={styles.section} aria-labelledby="ashli-intelligence-title">
-      <motion.div
-        className={styles.sectionCopy}
-        initial={reduce ? false : { opacity: 0, y: 28 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.25 }}
-        transition={{ duration: reduce ? 0 : 0.8, ease: [0.16, 1, 0.3, 1] }}
-      >
-        <div className={styles.eyebrow}>✧ INTRODUCING ASHLI AI</div>
-        <h2 id="ashli-intelligence-title" className={styles.heading}>
-          Curiosity meets<br />
-          <span>Intelligence.</span>
-        </h2>
-        <p className={styles.description}>A more personal way to explore Ashish&apos;s portfolio.</p>
+      <motion.div className={styles.sectionCopy} initial={reduce ? false : "hidden"} whileInView="shown" viewport={{ amount: 0.3 }} variants={{ hidden: {}, shown: { transition: { staggerChildren: reduce ? 0 : 0.12 } } }}>
+        <motion.div className={styles.eyebrow} variants={{ hidden, shown }} transition={{ duration: reduce ? 0 : 0.65 }}>✧ INTRODUCING ASHLI AI</motion.div>
+        <motion.h2 id="ashli-intelligence-title" className={styles.heading} variants={{ hidden, shown }} transition={{ duration: reduce ? 0 : 0.85 }}>Curiosity meets<br /><span>Intelligence.</span></motion.h2>
+        <motion.p className={styles.description} variants={{ hidden, shown }} transition={{ duration: reduce ? 0 : 0.65 }}>A more personal way to explore Ashish&apos;s portfolio.</motion.p>
       </motion.div>
-      {/* The same globally mounted input docks onto this empty target. */}
       <div id="ashli-dock-slot" className={styles.dockSlot} aria-hidden="true" />
-      <motion.p
-        className={styles.credit}
-        initial={reduce ? false : { opacity: 0, y: 12 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true }}
-        transition={{ duration: reduce ? 0 : 0.7, delay: reduce ? 0 : 0.1 }}
-      >POWERED BY ASHLI AI</motion.p>
+      <motion.p className={styles.credit} initial={reduce ? false : hidden} whileInView={shown} viewport={{ amount: 0.4 }} transition={{ duration: reduce ? 0 : 0.65 }}>POWERED BY ASHLI AI</motion.p>
     </section>
   );
 }
-
-type Geometry = { ready: boolean; top: number; left: number; width: number; height: number; docked: boolean };
-const INITIAL: Geometry = { ready: false, top: 0, left: 0, width: 56, height: 58, docked: false };
-const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 
 interface Props {
   input: string;
@@ -81,170 +63,140 @@ interface Props {
   isOpen: boolean;
   isLoading: boolean;
   onReadyChange: (ready: boolean) => void;
+  children: ReactNode;
 }
+const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
+const ease = [0.16, 1, 0.3, 1] as const;
 
-/** Pure UI: all questions, responses and history are owned by CustomAIChat. */
-export default function AshliSearchBar({ input, onInputChange, onSend, onOpen, isOpen, isLoading, onReadyChange }: Props) {
+export default function AshliSearchBar({ input, onInputChange, onSend, onOpen, isOpen, isLoading, onReadyChange, children }: Props) {
   const pathname = usePathname();
   const reduce = useReducedMotion();
-  const [geometry, setGeometry] = useState<Geometry>(INITIAL);
+  const anchor = useMotionValue(0);
+  const center = useMotionValue(0);
+  const width = useMotionValue(0);
+  const [ready, setReady] = useState(false);
+  const [size, setSize] = useState({ bar: 58, panel: 500 });
+  const [onscreen, setOnscreen] = useState(false);
   const [entered, setEntered] = useState(false);
   const [focused, setFocused] = useState(false);
+  const focusedRef = useRef(false);
   const [placeholder, setPlaceholder] = useState(QUESTIONS[0]);
+  const previousOpen = useRef(isOpen);
+  const initialized = useRef(false);
   const typing = useRef({ phrase: 0, chars: 0, deleting: false, hold: 0 });
-  const visible = geometry.ready && !isOpen;
+  const visible = (ready && onscreen) || isOpen;
 
   useEffect(() => {
     let frame = 0;
-    const measure = () => {
+    let animations: Array<{ stop: () => void }> = [];
+    let transitionUntil = 0;
+    const stop = () => { animations.forEach(a => a.stop()); animations = []; transitionUntil = 0; };
+    const measure = (toggle = false) => {
       const vw = window.innerWidth;
       const vv = window.visualViewport;
       const vh = vv?.height ?? window.innerHeight;
       const offset = vv?.offsetTop ?? 0;
-      const home = pathname === "/";
-      const firstContent = document.getElementById("what-i-do");
-      // Read the existing section position. No Hero or canvas animation is changed.
-      const ready = !home || Boolean(firstContent && firstContent.getBoundingClientRect().top <= 0);
       const mobile = vw < 640;
-      const height = mobile ? 58 : 64;
-      const floatingTop = Math.max(offset + 8, offset + vh - height - 24);
-      // Leave room for the existing bottom-right scroll-to-top controls.
-      const floatingWidth = Math.max(56, Math.min(530, vw - (mobile ? 100 : 160)));
-      const floatingLeft = mobile ? (vw - 68) / 2 : vw / 2;
-      let next: Geometry = { ready, top: floatingTop, left: floatingLeft, width: floatingWidth, height, docked: false };
-      const slot = home ? document.getElementById("ashli-dock-slot") : null;
+      const bar = mobile ? 58 : 64;
+      const floatBottom = offset + vh - (mobile ? 16 : 24);
+      const first = document.getElementById("what-i-do");
+      const nowReady = pathname !== "/" || Boolean(first && first.getBoundingClientRect().top <= 0);
+      const floatWidth = Math.min(530, vw - 24);
+      let bottom = floatBottom;
+      let w = floatWidth;
+      let x = vw / 2;
+      const slot = pathname === "/" ? document.getElementById("ashli-dock-slot") : null;
       if (slot) {
         const r = slot.getBoundingClientRect();
-        const progress = clamp((floatingTop + 100 - r.top) / 100, 0, 1);
-        if (progress > 0 && r.width > 0) {
-          next = {
-            ready,
-            top: Math.min(floatingTop, r.top),
-            left: floatingLeft + (r.left + r.width / 2 - floatingLeft) * progress,
-            width: floatingWidth + (r.width - floatingWidth) * progress,
-            height: height + (r.height - height) * progress,
-            docked: progress >= 1,
-          };
-          // Don't let the input cover the keyboard while composing on mobile.
-          if (focused && vv && vh < window.innerHeight - 120) {
-            next.top = clamp(next.top, offset + 8, floatingTop);
-          }
+        const progress = clamp((floatBottom + 110 - r.bottom) / 110, 0, 1);
+        if (r.width > 0 && progress > 0) {
+          bottom = Math.min(floatBottom, r.bottom);
+          w = floatWidth + (r.width - floatWidth) * progress;
+          x = vw / 2 + (r.left + r.width / 2 - vw / 2) * progress;
         }
       }
-      setGeometry((prev) => Object.keys(next).every((k) => prev[k as keyof Geometry] === next[k as keyof Geometry]) ? prev : next);
+      const keyboard = Boolean(vv && vh < window.innerHeight - 120);
+      if (keyboard && focusedRef.current) bottom = clamp(bottom, offset + bar + 8, floatBottom);
+      setOnscreen(bottom > offset + 2);
+      setReady(nowReady);
+      const panel = Math.max(0, Math.min(600, vh - 28));
+      if (isOpen) {
+        bottom = offset + vh - 12;
+        w = Math.min(nowReady ? 540 : 400, vw - 24);
+        x = nowReady ? vw / 2 : vw - w / 2 - 12;
+      }
+      setSize(old => old.bar === bar && old.panel === panel ? old : { bar, panel });
+      if (toggle && initialized.current && !reduce) {
+        stop();
+        const opts = { duration: 0.45, ease: [...ease] as [number, number, number, number] };
+        animations = [animate(anchor, bottom, opts), animate(width, w, opts), animate(center, x, opts)];
+        transitionUntil = performance.now() + 460;
+      } else if (performance.now() >= transitionUntil || keyboard) {
+        stop();
+        anchor.set(bottom); width.set(w); center.set(x);
+      }
+      initialized.current = true;
     };
+    const toggle = previousOpen.current !== isOpen;
+    previousOpen.current = isOpen;
+    measure(toggle);
     const schedule = () => {
       if (frame) return;
       frame = requestAnimationFrame(() => { frame = 0; measure(); });
     };
-    measure();
-    window.addEventListener("scroll", schedule, { passive: true });
+    const onScroll = () => { if (!isOpen) stop(); schedule(); };
+    window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", schedule);
     window.visualViewport?.addEventListener("resize", schedule);
     window.visualViewport?.addEventListener("scroll", schedule);
-    const ro = new ResizeObserver(schedule);
-    ro.observe(document.body);
-    // Home content appears only after the existing loader finishes.
-    const mo = new MutationObserver(schedule);
-    mo.observe(document.querySelector("main") ?? document.body, { childList: true, subtree: true });
+    const ro = new ResizeObserver(schedule); ro.observe(document.body);
+    const mo = new MutationObserver(schedule); mo.observe(document.querySelector("main") ?? document.body, { childList: true, subtree: true });
     return () => {
-      if (frame) cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
-      window.visualViewport?.removeEventListener("resize", schedule);
-      window.visualViewport?.removeEventListener("scroll", schedule);
-      ro.disconnect();
-      mo.disconnect();
+      stop(); if (frame) cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll); window.removeEventListener("resize", schedule);
+      window.visualViewport?.removeEventListener("resize", schedule); window.visualViewport?.removeEventListener("scroll", schedule);
+      ro.disconnect(); mo.disconnect();
     };
-  }, [pathname, focused]);
+  }, [pathname, isOpen, reduce, anchor, center, width]);
 
-  useEffect(() => { onReadyChange(geometry.ready); }, [geometry.ready, onReadyChange]);
-  useEffect(() => { if (!visible) setFocused(false); }, [visible]);
-
+  useEffect(() => { onReadyChange(ready); }, [ready, onReadyChange]);
   useEffect(() => {
-    if (!visible || entered) return;
-    if (reduce) { setEntered(true); return; }
-    const timer = window.setTimeout(() => setEntered(true), 1150);
+    if (!ready || !onscreen || entered || isOpen) return;
+    const timer = window.setTimeout(() => setEntered(true), reduce ? 0 : 950);
     return () => window.clearTimeout(timer);
-  }, [visible, entered, reduce]);
+  }, [ready, onscreen, entered, isOpen, reduce]);
 
   useEffect(() => {
-    if (!visible || focused || input || reduce) return;
+    if (!visible || isOpen || focused || input || reduce) return;
     let timer = 0;
     const tick = () => {
-      const t = typing.current;
-      const phrase = QUESTIONS[t.phrase];
-      let delay = 55;
-      if (!t.deleting && t.chars < phrase.length) {
-        t.chars++;
-        setPlaceholder(phrase.slice(0, t.chars) + "|");
-      } else if (!t.deleting && t.hold < 4) {
-        t.hold++;
-        setPlaceholder(phrase + (t.hold % 2 ? "" : "|"));
-        delay = 550;
-      } else {
-        t.deleting = true;
-        if (t.chars > 0) {
-          t.chars--;
-          setPlaceholder(phrase.slice(0, t.chars) + "|");
-          delay = 25;
-        } else {
-          t.phrase = (t.phrase + 1) % QUESTIONS.length;
-          t.deleting = false;
-          t.hold = 0;
-          delay = 300;
-        }
-      }
+      const t = typing.current; const phrase = QUESTIONS[t.phrase]; let delay = 55;
+      if (!t.deleting && t.chars < phrase.length) { t.chars++; setPlaceholder(phrase.slice(0, t.chars) + "|"); }
+      else if (!t.deleting && t.hold < 4) { t.hold++; setPlaceholder(phrase + (t.hold % 2 ? "" : "|")); delay = 550; }
+      else { t.deleting = true; if (t.chars > 0) { t.chars--; setPlaceholder(phrase.slice(0,t.chars) + "|"); delay = 25; }
+        else { t.phrase = (t.phrase + 1) % QUESTIONS.length; t.deleting = false; t.hold = 0; delay = 300; } }
       timer = window.setTimeout(tick, delay);
     };
-    timer = window.setTimeout(tick, 250);
-    return () => window.clearTimeout(timer);
-  }, [visible, focused, input, reduce]);
+    timer = window.setTimeout(tick, 250); return () => window.clearTimeout(timer);
+  }, [visible, isOpen, focused, input, reduce]);
 
   return (
-    <AnimatePresence>
-      {visible && (
-        <motion.div
-          key="ashli-gold-search"
-          layoutId="ashli-gold-surface"
-          className={styles.floating}
-          style={{ x: "-50%" }}
-          initial={reduce || entered ? { opacity: 0 } : { opacity: 0, top: geometry.top + 80, left: geometry.left, width: 56, height: geometry.height, scale: 0.86 }}
-          animate={{ opacity: 1, top: geometry.top, left: geometry.left, width: geometry.width, height: geometry.height, scale: 1 }}
-          exit={{ opacity: 0, transition: { duration: reduce ? 0 : 0.15 } }}
-          transition={reduce ? { duration: 0 } : {
-            layout: { type: "spring", stiffness: 240, damping: 29 },
-            top: { duration: entered ? 0.18 : 0.62, ease: [0.16, 1, 0.3, 1] },
-            left: { duration: 0.3, ease: [0.16, 1, 0.3, 1] },
-            width: { delay: entered ? 0 : 0.42, duration: entered ? 0.35 : 0.72, ease: [0.16, 1, 0.3, 1] },
-            height: { duration: 0.3 }, opacity: { duration: 0.25 }, scale: { duration: 0.45 },
-          }}
-        >
-          <form className={styles.bar} onSubmit={(e) => { e.preventDefault(); if (input.trim() && !isLoading) onSend(); }}>
-            <button type="button" className={styles.starButton} onClick={onOpen} aria-label="Open Ashli AI conversation">
-              <GoldStars className={styles.stars} />
-            </button>
-            <motion.div className={styles.fields} initial={{ opacity: reduce || entered ? 1 : 0 }} animate={{ opacity: 1 }} transition={{ delay: reduce || entered ? 0 : 0.8, duration: reduce ? 0 : 0.3 }}>
-              <input
-                className={styles.input}
-                type="text"
-                aria-label="Ask Ashli AI about Ashish"
-                autoComplete="off"
-                enterKeyHint="send"
-                value={input}
-                onChange={(e) => onInputChange(e.target.value)}
-                onFocus={() => setFocused(true)}
-                onBlur={() => setFocused(false)}
-                placeholder={focused || reduce ? QUESTIONS[0] : placeholder}
-                disabled={isLoading}
-              />
-              <button type="submit" className={styles.send} disabled={isLoading || !input.trim()} aria-label="Send question">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 20V4M6 10l6-6 6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
-              </button>
-            </motion.div>
+    <motion.div className={styles.positioner} style={{ top: anchor, left: center, width, x: "-50%", y: "-100%", visibility: visible ? "visible" : "hidden", pointerEvents: visible ? "auto" : "none" }} aria-hidden={!visible}>
+      <motion.div className={`${styles.surface} ${isOpen ? styles.expanded : ""} ${visible && ready && !entered && !isOpen && !reduce ? styles.entrance : ""}`} initial={false} animate={{ height: isOpen ? size.panel : size.bar, borderRadius: isOpen ? 24 : 999 }} transition={{ duration: reduce ? 0 : 0.46, ease: [...ease] as [number, number, number, number] }}>
+        <AnimatePresence initial={false}>
+          {isOpen && <motion.div key="conversation" className={styles.conversation} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }} transition={{ duration: reduce ? 0 : 0.18 }}>{children}</motion.div>}
+        </AnimatePresence>
+        <div className={styles.composer}>
+          <form className={styles.bar} onSubmit={e => { e.preventDefault(); if (input.trim() && !isLoading) onSend(); }}>
+            <button type="button" tabIndex={visible ? 0 : -1} className={styles.starButton} onClick={onOpen} aria-label="Open Ashli AI conversation"><GoldStars className={styles.stars} /></button>
+            <div className={styles.fields}>
+              <input tabIndex={visible ? 0 : -1} className={styles.input} type="text" aria-label="Ask Ashli AI about Ashish" autoComplete="off" enterKeyHint="send" value={input} onChange={e => onInputChange(e.target.value)} onFocus={() => { focusedRef.current = true; setFocused(true); }} onBlur={() => { focusedRef.current = false; setFocused(false); }} placeholder={isOpen ? "Ask a follow-up question..." : focused || reduce ? QUESTIONS[0] : placeholder} disabled={isLoading} />
+              <button tabIndex={visible ? 0 : -1} type="submit" className={styles.send} disabled={isLoading || !input.trim()} aria-label="Send question"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 20V4M6 10l6-6 6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></button>
+            </div>
           </form>
-        </motion.div>
-      )}
-    </AnimatePresence>
+        </div>
+        {!entered && ready && !isOpen && !reduce && <span className={styles.introOrb} aria-hidden="true"><GoldStars className={styles.stars} /></span>}
+      </motion.div>
+    </motion.div>
   );
 }

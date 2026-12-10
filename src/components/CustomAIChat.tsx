@@ -3,6 +3,8 @@
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 
+import AshliSearchBar from "./AshliSearchBar";
+
 interface Message {
   role: "user" | "assistant";
   content: string;
@@ -346,7 +348,9 @@ function getGreeting() {
 }
 
 export default function CustomAIChat() {
-  const [isOpen, setIsOpen] = useState(false);
+  
+const [isOpen, setIsOpen] = useState(false);
+const [isSearchReady, setIsSearchReady] = useState(false);
   const [showFAQ, setShowFAQ] = useState(true);
   const [followUps, setFollowUps] = useState<string[]>([]);
   const [showContactCTAs, setShowContactCTAs] = useState(false);
@@ -555,8 +559,30 @@ export default function CustomAIChat() {
 
   return (
     <>
-      {/* Floating Trigger Button */}
-      <motion.button
+      
+{/* Golden AI Search Bar */}
+<AshliSearchBar
+  input={input}
+  onInputChange={setInput}
+  isOpen={isOpen}
+  isLoading={isLoading}
+  onReadyChange={setIsSearchReady}
+  onOpen={() => {
+    setIsOpen(true);
+    setShowWelcome(false);
+  }}
+  onSend={() => {
+    if (!input.trim() || isLoading) return;
+    setIsOpen(true);
+    setShowWelcome(false);
+    void handleSend();
+  }}
+/>
+
+{/* Original trigger during Hero */}
+{!isSearchReady && (
+<motion.button
+
         onClick={() => {
           setIsOpen(!isOpen);
           setShowWelcome(false);
@@ -572,9 +598,11 @@ export default function CustomAIChat() {
           className="w-10 h-10 rounded-full object-contain"
         />
         <span className="absolute inset-0 rounded-full border border-amber-500/20 animate-ping opacity-75 pointer-events-none" />
-      </motion.button>
+      
+</motion.button>
+)}
 
-      {/* Chat Window Panel */}
+{/* Chat Window Panel */}
       <AnimatePresence>
         {isOpen && (
           

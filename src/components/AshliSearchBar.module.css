@@ -5,8 +5,16 @@
   padding: clamp(70px, 10vw, 120px) 16px;
   text-align: center;
   border-radius: 26px;
-  background: radial-gradient(ellipse at 50% 82%, rgba(170, 124, 40, .16), transparent 65%), #121212;
+  background: transparent;
   font-family: var(--font-inter), sans-serif;
+}
+.section::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 57%, rgba(170,124,40,.16) 0%, rgba(170,124,40,.07) 32%, transparent 67%);
 }
 .sectionCopy { position: relative; }
 .eyebrow {
@@ -101,9 +109,13 @@
   z-index: 9999;
   font-family: var(--font-inter), sans-serif;
   will-change: transform;
+  box-sizing: border-box;
   max-width: calc(100vw - 16px);
 }
+.docked { max-width: 100%; margin: 0 auto; }
+.backdrop { position: fixed; inset: 0; z-index: 9997; background: rgba(0,0,0,.12); touch-action: none; overscroll-behavior: none; }
 .surface {
+  margin: 0 auto;
   position: relative;
   width: 100%;
   overflow: hidden;
@@ -136,18 +148,33 @@
 .expanded { background: linear-gradient(145deg,rgba(37,33,28,.94),rgba(15,16,19,.94)); }
 .conversation { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; position: relative; }
 .conversation > :first-child { flex-shrink: 0; }
+.conversation > div:global(.overflow-y-auto) { min-height: 0; overscroll-behavior-y: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch; }
 .composer { flex: 0 0 56px; min-height: 0; width: 100%; padding: 0; display: flex; }
 .composer .bar { border-radius: 999px; }
 .expanded .composer { flex-basis: 72px; padding: 8px; }
 .expanded .bar { border: 1px solid rgba(213,177,108,.72); box-shadow: inset 0 1px 1px rgba(255,236,195,.12); background: rgba(20,20,20,.68); }
-.introOrb { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; animation: orbFade .95s both; }
-.entrance { animation: ashliEntrance .95s cubic-bezier(.16,1,.3,1) both; }
-.entrance .composer { animation: composerReveal .95s both; }
-@keyframes ashliEntrance { 0% { opacity: 0; transform: translateY(25px) scale(.9); clip-path: inset(0 calc(50% - 28px) round 999px); } 38% { opacity: 1; transform: translateY(0) scale(1); clip-path: inset(0 calc(50% - 28px) round 999px); } 100% { opacity: 1; transform: translateY(0) scale(1); clip-path: inset(0 0 round 999px); } }
-@keyframes orbFade { 0%, 38% { opacity: 1; } 65%, 100% { opacity: 0; } }
-@keyframes composerReveal { 0%, 42% { opacity: 0; } 82%, 100% { opacity: 1; } }
+.introOrb { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; animation: orbFade 1.2s both; }
+.entrance { animation: ashliEntrance 1.2s cubic-bezier(.16,1,.3,1) both; }
+.entrance .composer { animation: composerReveal 1.2s both; }
+/* Animate the real outlined capsule, not a clipped full-width bar. */
+@keyframes ashliEntrance {
+  0% { opacity: 0; transform: translateY(22px) scale(.92); width: 58px; }
+  30% { opacity: 1; transform: translateY(0) scale(1); width: 58px; }
+  100% { opacity: 1; transform: translateY(0) scale(1); width: 100%; }
+}
+@keyframes orbFade { 0%, 32% { opacity: 1; } 68%, 100% { opacity: 0; } }
+@keyframes composerReveal { 0%, 38% { opacity: 0; } 82%, 100% { opacity: 1; } }
+@media (min-width: 640px) { .entrance { animation-name: ashliEntranceDesktop; } }
+@keyframes ashliEntranceDesktop {
+  0% { opacity: 0; transform: translateY(22px) scale(.92); width: 64px; }
+  30% { opacity: 1; transform: translateY(0) scale(1); width: 64px; }
+  100% { opacity: 1; transform: translateY(0) scale(1); width: 100%; }
+}
 @media(min-width:640px) { .composer { flex-basis: 62px; } .expanded .composer { flex-basis: 78px; padding: 8px 12px; } }
 @media(prefers-reduced-motion:reduce) { .surface::before, .entrance, .entrance .composer, .introOrb { animation: none !important; } }
 
 .composer { transition: flex-basis .35s cubic-bezier(.16,1,.3,1), padding .35s cubic-bezier(.16,1,.3,1); }
 @media(prefers-reduced-motion:reduce) { .composer { transition: none; } }
+
+.conversation { overscroll-behavior: contain; }
+.conversation :global(.scrollbar-none) { overscroll-behavior-x: contain; }

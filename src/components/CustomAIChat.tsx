@@ -450,7 +450,16 @@ const [isSearchReady, setIsSearchReady] = useState(false);
   }, [scrollY]);
 
   useEffect(() => {
-    if (isOpen) chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    
+const el = msgContainerRef.current;
+
+if (isOpen && el) {
+  el.scrollTo({
+    top: el.scrollHeight,
+    behavior: "smooth",
+  });
+}
+
   }, [messages, isOpen, isLoading]);
 
   useEffect(() => {
@@ -574,77 +583,47 @@ const [isSearchReady, setIsSearchReady] = useState(false);
   onSend={() => {
     if (!input.trim() || isLoading) return;
     setIsOpen(true);
+
+{/* Original AI trigger during Hero */}
+{!isSearchReady && !isOpen && (
+  <motion.button
+    onClick={() => {
+      setIsOpen(true);
+      setShowWelcome(false);
+    }}
+    className="fixed bottom-6 right-6 z-[9999] w-14 h-14 rounded-full bg-[#12141c]/90 border border-amber-500/30 flex items-center justify-center shadow-[0_4px_20px_rgba(245,158,11,0.15)] cursor-pointer"
+    whileHover={{ scale: 1.08 }}
+    whileTap={{ scale: 0.95 }}
+    aria-label="Open AI Assistant"
+  >
+    <img
+      src="/images/ai_avatar.png"
+      alt="Ashli AI Avatar"
+      className="w-10 h-10 rounded-full object-contain"
+    />
+    <span className="absolute inset-0 rounded-full border border-amber-500/20 animate-ping opacity-75 pointer-events-none" />
+  </motion.button>
+)}
+
+{/* Persistent Golden AI Surface */}
+<AshliSearchBar
+  input={input}
+  onInputChange={setInput}
+  isOpen={isOpen}
+  isLoading={isLoading}
+  onReadyChange={setIsSearchReady}
+  onOpen={() => {
+    setIsOpen(true);
+    setShowWelcome(false);
+  }}
+  onSend={() => {
+    if (!input.trim() || isLoading) return;
+    setIsOpen(true);
     setShowWelcome(false);
     void handleSend();
   }}
-/>
-
-{/* Original trigger during Hero */}
-{!isSearchReady && (
-<motion.button
-
-        onClick={() => {
-          setIsOpen(!isOpen);
-          setShowWelcome(false);
-        }}
-        className="fixed bottom-6 right-6 z-[9999] w-14 h-14 rounded-full bg-[#12141c]/90 border border-amber-500/30 flex items-center justify-center shadow-[0_4px_20px_rgba(245,158,11,0.15)] hover:shadow-[0_4px_25px_rgba(245,158,11,0.35)] cursor-pointer"
-        whileHover={{ scale: 1.08 }}
-        whileTap={{ scale: 0.95 }}
-        aria-label="Open AI Assistant"
-      >
-        <img
-          src="/images/ai_avatar.png"
-          alt="Ashli AI Avatar"
-          className="w-10 h-10 rounded-full object-contain"
-        />
-        <span className="absolute inset-0 rounded-full border border-amber-500/20 animate-ping opacity-75 pointer-events-none" />
-      
-</motion.button>
-)}
-
-{/* Chat Window Panel */}
-      <AnimatePresence>
-        {isOpen && (
-          
-<motion.div
-  layoutId={
-    isSearchReady
-      ? "ashli-gold-surface"
-      : undefined
-  }
-  initial={
-    isSearchReady
-      ? { opacity: 0, x: "-50%", y: 24, scale: 0.95 }
-      : { opacity: 0, x: 100, scale: 0.95 }
-  }
-  animate={{
-    opacity: 1,
-    x: isSearchReady ? "-50%" : 0,
-    y: 0,
-    scale: 1,
-  }}
-  exit={
-    isSearchReady
-      ? { opacity: 0, x: "-50%", y: 24, scale: 0.95 }
-      : { opacity: 0, x: 100, scale: 0.95 }
-  }
-  transition={{
-    type: "spring",
-    damping: 25,
-    stiffness: 200,
-  }}
-  className={`fixed z-[9999] h-[600px]
-    bg-[#0d0f14]/95 border
-    border-neutral-800/80 rounded-2xl
-    shadow-[0_20px_50px_rgba(0,0,0,0.6)]
-    backdrop-blur-xl overflow-hidden
-    flex flex-col font-inter
-    ${
-      isSearchReady
-        ? "bottom-4 left-1/2 w-[540px] max-h-[calc(100dvh-32px)] max-w-[calc(100vw-24px)]"
-        : "bottom-24 right-6 w-[400px] max-h-[calc(100vh-120px)] max-w-[calc(100vw-48px)]"
-    }`}
 >
+
             {/* Ambient glow */}
             <div className="absolute top-[-50px] right-[-50px] w-48 h-48 bg-amber-500/5 rounded-full blur-[40px] pointer-events-none" />
 
@@ -811,37 +790,8 @@ const [isSearchReady, setIsSearchReady] = useState(false);
               </AnimatePresence>
             </div>
 
-            {/* Input Form */}
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                handleSend();
-              }}
-              className="p-4 border-t border-neutral-800/80 bg-[#12151c]/90 flex gap-2 relative z-10"
-            >
-              <input
-                type="text"
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                disabled={isLoading}
-                placeholder="Ask me anything..."
-                className="flex-1 bg-[#0a0c10] border border-neutral-800 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-amber-500/40 transition-colors disabled:opacity-50"
-              />
-              <div className="flex gap-2">
-                <button
-                  type="submit"
-                  disabled={!input.trim() || isLoading}
-                  className="w-10 h-10 rounded-xl bg-neutral-800 hover:bg-neutral-700 border border-neutral-700/60 disabled:opacity-40 text-neutral-300 hover:text-amber-400 flex items-center justify-center transition-colors cursor-pointer shrink-0"
-                >
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
-                  </svg>
-                </button>
-              </div>
-            </form>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            
+</AshliSearchBar>
 
       {/* Welcome pop-up above Chatbot button */}
       <AnimatePresence>
@@ -895,26 +845,7 @@ const [isSearchReady, setIsSearchReady] = useState(false);
         )}
       </AnimatePresence>
 
-      {/* Floating Scroll to Top button */}
-      <AnimatePresence>
-        {scrollY >= 150 && !isOpen && (
-          <motion.button
-            initial={{ opacity: 0, scale: 0.8, y: 15 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.8, y: 15 }}
-            transition={{ type: "spring", stiffness: 350, damping: 25 }}
-            onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-            title="Scroll to top"
-            className="fixed bottom-[88px] right-6 z-[9998] w-14 h-14 rounded-full bg-[#12141c]/90 border border-neutral-800/80 flex items-center justify-center shadow-[0_4px_20px_rgba(0,0,0,0.4)] hover:shadow-[0_4px_25px_rgba(245,158,11,0.15)] text-neutral-400 hover:text-amber-500 cursor-pointer"
-            whileHover={{ scale: 1.08 }}
-            whileTap={{ scale: 0.95 }}
-          >
-            <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 15l7-7 7 7" />
-            </svg>
-          </motion.button>
-        )}
-      </AnimatePresence>
+      
     </>
   );
 }

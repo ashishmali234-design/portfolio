@@ -569,26 +569,6 @@ if (isOpen && el) {
   return (
     <>
 
-{/* Original AI trigger during Hero */}
-{!isSearchReady && !isOpen && (
-  <motion.button
-    onClick={() => {
-      setIsOpen(true);
-      setShowWelcome(false);
-    }}
-    className="fixed bottom-6 right-6 z-[9999] w-14 h-14 rounded-full bg-[#12141c]/90 border border-amber-500/30 flex items-center justify-center shadow-[0_4px_20px_rgba(245,158,11,0.15)] cursor-pointer"
-    whileHover={{ scale: 1.08 }}
-    whileTap={{ scale: 0.95 }}
-    aria-label="Open AI Assistant"
-  >
-    <img
-      src="/images/ai_avatar.png"
-      alt="Ashli AI Avatar"
-      className="w-10 h-10 rounded-full object-contain"
-    />
-    <span className="absolute inset-0 rounded-full border border-amber-500/20 animate-ping opacity-75 pointer-events-none" />
-  </motion.button>
-)}
 
 {/* Persistent Golden AI Surface */}
 <AshliSearchBar
@@ -780,11 +760,13 @@ if (isOpen && el) {
 
       {/* Welcome pop-up above Chatbot button */}
       <AnimatePresence>
-        {showWelcome && !isOpen && scrollY < 150 && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.9, y: 15 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.9, y: 15 }}
+        
+{showWelcome && !isOpen && !isSearchReady && scrollY < 150 && (
+  <motion.div
+    initial={{ opacity: 0, scale: 0.9, y: 15, filter: "blur(5px)" }}
+    animate={{ opacity: 1, scale: 1, y: 0, filter: "blur(0px)" }}
+    exit={{ opacity: 0, scale: 0.95, y: 10, filter: "blur(5px)" }}
+
             transition={{ type: "spring", stiffness: 350, damping: 25 }}
             className="fixed bottom-[88px] right-6 z-[9998] w-72 p-4 rounded-2xl bg-[#0d0f14]/95 border border-amber-500/20 shadow-[0_10px_30px_rgba(0,0,0,0.6)] backdrop-blur-xl text-left flex gap-3 pointer-events-auto font-inter"
           >

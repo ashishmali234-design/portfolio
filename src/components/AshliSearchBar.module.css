@@ -178,3 +178,55 @@
 
 .conversation { overscroll-behavior: contain; }
 .conversation :global(.scrollbar-none) { overscroll-behavior-x: contain; }
+
+/* V4: one real surface morphs from the existing Ashli avatar into the bar. */
+.heroAvatar {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity .22s ease, visibility 0s linear .22s;
+  z-index: 4;
+}
+.heroAvatarImage { width: 40px; height: 40px; border-radius: 50%; object-fit: contain; }
+.heroAvatar:focus-visible { outline: 2px solid #e9cf9e; outline-offset: -3px; }
+.heroPulse {
+  position: absolute; inset: 0; border-radius: inherit;
+  border: 1px solid rgba(245,158,11,.2); pointer-events: none;
+  opacity: 0;
+}
+.compact {
+  background: rgba(18,20,28,.9);
+  border-color: rgba(245,158,11,.3);
+  box-shadow: 0 4px 20px rgba(245,158,11,.15);
+}
+.compact::before { opacity: 0; }
+.compact .heroAvatar {
+  opacity: 1; visibility: visible; pointer-events: auto;
+  transition: opacity .28s ease .12s, visibility 0s;
+}
+.compact .heroPulse { animation: ashliHeroPulse 1.8s ease-out infinite; }
+@keyframes ashliHeroPulse { 0% { opacity: .7; transform: scale(.85); } 100% { opacity: 0; transform: scale(1.35); } }
+.surface .composer {
+  opacity: 1;
+  visibility: visible;
+  transition: flex-basis .35s cubic-bezier(.16,1,.3,1), padding .35s cubic-bezier(.16,1,.3,1), opacity .28s ease .38s, visibility 0s;
+}
+.surface.compact .composer {
+  opacity: 0; visibility: hidden; pointer-events: none;
+  transition: opacity .12s ease, visibility 0s linear .12s;
+}
+.surface.expanded .composer { transition-delay: 0s; }
+@media(prefers-reduced-motion:reduce) {
+  .heroAvatar, .surface .composer { transition: none !important; }
+  .compact .heroPulse { animation: none; }
+}

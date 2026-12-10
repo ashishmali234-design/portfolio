@@ -8,11 +8,10 @@ import type { ReactNode } from "react";
 import styles from "./AshliSearchBar.module.css";
 
 const QUESTIONS = [
-  "Ask about Ashish...",
-  "Ashish's experience?",
-  "Ashish's work at Bajaj?",
-  "Ashish's design skills?",
-  "Why hire Ashish?",
+  "Ask me anything about Ashish...",
+  "What does Ashish do?",
+  "What skills does Ashish have?",
+  "What has Ashish worked on?",
 ];
 
 function GoldStars({ className }: { className?: string }) {
@@ -71,13 +70,13 @@ export default function AshliSearchBar({ input, onInputChange, onSend, onOpen, i
   const [host, setHost] = useState<HTMLDivElement | null>(null);
   const [ready, setReady] = useState(false);
   const [size, setSize] = useState({ bar: 58, panel: 500 });
-  const [entered, setEntered] = useState(false);
   const [focused, setFocused] = useState(false);
   const [placeholder, setPlaceholder] = useState(QUESTIONS[0]);
   const previousOpen = useRef(isOpen);
+  const previousReady = useRef<boolean | null>(null);
   const focusedRef = useRef(false);
   const typing = useRef({ phrase: 0, chars: 0, deleting: false, hold: 0 });
-  const visible = ready || isOpen;
+  const compact = !ready && !isOpen;
 
   useEffect(() => {
     const node = document.createElement("div");
@@ -145,32 +144,42 @@ export default function AshliSearchBar({ input, onInputChange, onSend, onOpen, i
       let w = floatWidth;
       const slot = home ? document.getElementById("ashli-dock-slot") : null;
       const r = slot?.getBoundingClientRect();
-      const canDock = Boolean(slot && r && r.width > 0 && r.bottom <= floatBottom && !keyboard);
-      if (r && r.width > 0 && !keyboard) {
+      const canDock = Boolean(nowReady && slot && r && r.width > 0 && r.bottom <= floatBottom && !keyboard);
+      if (nowReady && r && r.width > 0 && !keyboard) {
         const progress = clamp((floatBottom + 100 - r.bottom) / 100, 0, 1);
         w += (r.width - w) * progress;
         x += (r.left + r.width / 2 - x) * progress;
         bottom = Math.min(floatBottom, r.bottom);
       }
       if (focusedRef.current && host.parentElement !== slot) { bottom = keyboard ? offset + vh - 12 : floatBottom; w = floatWidth; x = vw / 2; }
+      const modeChanged = previousReady.current !== null && previousReady.current !== nowReady;
+      previousReady.current = nowReady;
       setReady(nowReady);
+      if (!nowReady && !isOpen) {
+        bottom = offset + vh - 24;
+        w = 56;
+        x = vw - 24 - w / 2;
+      }
       const panel = Math.max(bar, Math.min(600, vh - 28));
       setSize(old => old.bar === bar && old.panel === panel ? old : { bar, panel });
       if (isOpen) { bottom = offset + vh - 12; w = Math.min(540, vw - 24); x = vw / 2; }
-      if (!nowReady && !isOpen) { host.style.transition = "none"; fixed(bottom,x,w); return; }
-      if (toggle && !reduce) {
+      if ((toggle || modeChanged) && !reduce && !keyboard) {
+        window.clearTimeout(settle);
+        const duration = modeChanged && !toggle && !isOpen ? 0.85 : 0.56;
         const before = host.getBoundingClientRect();
         host.style.transition = "none";
         if (before.width && before.height) fixed(before.bottom, before.left + before.width/2, before.width);
         else fixed(bottom,x,w);
         void host.offsetWidth;
         transitioning = true;
-        host.style.transition = "top .56s cubic-bezier(.16,1,.3,1), left .56s cubic-bezier(.16,1,.3,1), width .56s cubic-bezier(.16,1,.3,1)";
+        const timing = `${duration}s cubic-bezier(.16,1,.3,1)`;
+        host.style.transition = `top ${timing}, left ${timing}, width ${timing}`;
         fixed(bottom,x,w);
-        settle = window.setTimeout(() => { transitioning = false; host.style.transition = "none"; measure(); }, 580);
+        settle = window.setTimeout(() => { transitioning = false; host.style.transition = "none"; measure(); }, duration * 1000 + 35);
         return;
       }
       if (transitioning && !keyboard) return;
+      if (transitioning) { window.clearTimeout(settle); transitioning = false; }
       host.style.transition = "none";
       // Never reparent a focused input during typing; it could close the keyboard.
       // Reconcile the position as soon as focus is released.
@@ -185,10 +194,7 @@ export default function AshliSearchBar({ input, onInputChange, onSend, onOpen, i
       if (frame) return;
       frame = requestAnimationFrame(() => { frame = 0; measure(); });
     };
-    const onScroll = () => {
-      if (transitioning && !isOpen) { window.clearTimeout(settle); transitioning = false; }
-      schedule();
-    };
+    const onScroll = () => schedule();
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", schedule);
     window.visualViewport?.addEventListener("resize", schedule);
@@ -212,19 +218,13 @@ export default function AshliSearchBar({ input, onInputChange, onSend, onOpen, i
 
   useLayoutEffect(() => {
     if (!host) return;
-    host.style.visibility = visible ? "visible" : "hidden";
-    host.style.pointerEvents = visible ? "auto" : "none";
-  }, [host, visible]);
+    host.style.visibility = "visible";
+    host.style.pointerEvents = "auto";
+  }, [host]);
   useEffect(() => { onReadyChange?.(ready); }, [ready, onReadyChange]);
-  useEffect(() => {
-    if (!ready || entered) return;
-    if (reduce || isOpen) { setEntered(true); return; }
-    const timer = window.setTimeout(() => setEntered(true), 1250);
-    return () => window.clearTimeout(timer);
-  }, [ready, entered, isOpen, reduce]);
 
   useEffect(() => {
-    if (!visible || !entered || isOpen || focused || input || reduce) return;
+    if (!ready || isOpen || focused || input || reduce) return;
     let timer = 0;
     const tick = () => {
       const t = typing.current; const phrase = QUESTIONS[t.phrase]; let delay = 55;
@@ -235,26 +235,36 @@ export default function AshliSearchBar({ input, onInputChange, onSend, onOpen, i
       timer = window.setTimeout(tick, delay);
     };
     timer = window.setTimeout(tick, 250); return () => window.clearTimeout(timer);
-  }, [visible, entered, isOpen, focused, input, reduce]);
+  }, [ready, isOpen, focused, input, reduce]);
 
   if (!host) return null;
   return <>
     {isOpen && createPortal(<div className={styles.backdrop} aria-hidden="true" />, document.body)}
     {createPortal(
-      <motion.div className={`${styles.surface} ${isOpen ? styles.expanded : ""} ${visible && ready && !entered && !isOpen && !reduce ? styles.entrance : ""}`} initial={false} animate={{ height: isOpen ? size.panel : size.bar, borderRadius: isOpen ? 24 : 999 }} transition={{ duration: reduce ? 0 : 0.56, ease: [...ease] as [number, number, number, number] }}>
+      <motion.div className={`${styles.surface} ${isOpen ? styles.expanded : ""} ${compact ? styles.compact : ""}`} initial={false} animate={{ height: isOpen ? size.panel : compact ? 56 : size.bar, borderRadius: isOpen ? 24 : 999 }} transition={{ duration: reduce ? 0 : 0.56, ease: [...ease] as [number, number, number, number] }}>
         <AnimatePresence initial={false}>
           {isOpen && <motion.div key="conversation" className={styles.conversation} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 5 }} transition={{ duration: reduce ? 0 : 0.22, delay: reduce ? 0 : 0.08 }}>{children}</motion.div>}
         </AnimatePresence>
-        <div className={styles.composer}>
+        <button
+          type="button"
+          className={styles.heroAvatar}
+          tabIndex={compact ? 0 : -1}
+          aria-hidden={!compact}
+          aria-label="Open AI Assistant"
+          onClick={onOpen}
+        >
+          <img src="/images/ai_avatar.png" alt="" className={styles.heroAvatarImage} />
+          <span className={styles.heroPulse} aria-hidden="true" />
+        </button>
+        <div className={styles.composer} aria-hidden={compact}>
           <form className={styles.bar} onSubmit={e => { e.preventDefault(); if (input.trim() && !isLoading) { if (!isOpen) e.currentTarget.querySelector("input")?.blur(); onSend(); } }}>
-            <button type="button" tabIndex={visible ? 0 : -1} className={styles.starButton} onClick={onOpen} aria-label="Open Ashli AI conversation"><GoldStars className={styles.stars} /></button>
+            <button type="button" tabIndex={compact ? -1 : 0} className={styles.starButton} onClick={onOpen} aria-label="Open Ashli AI conversation"><GoldStars className={styles.stars} /></button>
             <div className={styles.fields}>
-              <input tabIndex={visible ? 0 : -1} className={styles.input} type="text" aria-label="Ask Ashli AI about Ashish" autoComplete="off" enterKeyHint="send" value={input} onChange={e => onInputChange(e.target.value)} onFocus={() => { focusedRef.current = true; setFocused(true); }} onBlur={() => { focusedRef.current = false; setFocused(false); }} placeholder={isOpen ? "Ask a follow-up..." : focused || reduce ? QUESTIONS[0] : placeholder} disabled={isLoading} />
-              <button tabIndex={visible ? 0 : -1} type="submit" className={styles.send} disabled={isLoading || !input.trim()} aria-label="Send question"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 20V4M6 10l6-6 6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></button>
+              <input tabIndex={compact ? -1 : 0} className={styles.input} type="text" aria-label="Ask Ashli AI about Ashish" autoComplete="off" enterKeyHint="send" value={input} onChange={e => onInputChange(e.target.value)} onFocus={() => { focusedRef.current = true; setFocused(true); }} onBlur={() => { focusedRef.current = false; setFocused(false); }} placeholder={isOpen ? "Ask a follow-up..." : focused || reduce ? QUESTIONS[0] : placeholder} disabled={isLoading} />
+              <button tabIndex={compact ? -1 : 0} type="submit" className={styles.send} disabled={isLoading || !input.trim()} aria-label="Send question"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 20V4M6 10l6-6 6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></button>
             </div>
           </form>
         </div>
-        {!entered && ready && !isOpen && !reduce && <span className={styles.introOrb} aria-hidden="true"><GoldStars className={styles.stars} /></span>}
       </motion.div>, host)}
   </>;
 }

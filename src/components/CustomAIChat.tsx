@@ -577,13 +577,46 @@ export default function CustomAIChat() {
       {/* Chat Window Panel */}
       <AnimatePresence>
         {isOpen && (
-          <motion.div
-            initial={{ opacity: 0, x: 100, scale: 0.95 }}
-            animate={{ opacity: 1, x: 0, scale: 1 }}
-            exit={{ opacity: 0, x: 100, scale: 0.95 }}
-            transition={{ type: "spring", damping: 25, stiffness: 200 }}
-            className="fixed bottom-24 right-6 z-[9999] w-[400px] h-[600px] max-h-[calc(100vh-120px)] max-w-[calc(100vw-48px)] bg-[#0d0f14]/95 border border-neutral-800/80 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.6)] backdrop-blur-xl overflow-hidden flex flex-col font-inter"
-          >
+          
+<motion.div
+  layoutId={
+    isSearchReady
+      ? "ashli-gold-surface"
+      : undefined
+  }
+  initial={
+    isSearchReady
+      ? { opacity: 0, x: "-50%", y: 24, scale: 0.95 }
+      : { opacity: 0, x: 100, scale: 0.95 }
+  }
+  animate={{
+    opacity: 1,
+    x: isSearchReady ? "-50%" : 0,
+    y: 0,
+    scale: 1,
+  }}
+  exit={
+    isSearchReady
+      ? { opacity: 0, x: "-50%", y: 24, scale: 0.95 }
+      : { opacity: 0, x: 100, scale: 0.95 }
+  }
+  transition={{
+    type: "spring",
+    damping: 25,
+    stiffness: 200,
+  }}
+  className={`fixed z-[9999] h-[600px]
+    bg-[#0d0f14]/95 border
+    border-neutral-800/80 rounded-2xl
+    shadow-[0_20px_50px_rgba(0,0,0,0.6)]
+    backdrop-blur-xl overflow-hidden
+    flex flex-col font-inter
+    ${
+      isSearchReady
+        ? "bottom-4 left-1/2 w-[540px] max-h-[calc(100dvh-32px)] max-w-[calc(100vw-24px)]"
+        : "bottom-24 right-6 w-[400px] max-h-[calc(100vh-120px)] max-w-[calc(100vw-48px)]"
+    }`}
+>
             {/* Ambient glow */}
             <div className="absolute top-[-50px] right-[-50px] w-48 h-48 bg-amber-500/5 rounded-full blur-[40px] pointer-events-none" />
 

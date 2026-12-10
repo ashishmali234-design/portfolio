@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useEffect } from "react";
+import { useRef, useState, useEffect, useLayoutEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 
 
@@ -18,6 +18,7 @@ import WhatIDo from "@/components/WhatIDo";
 import PrimeVideoRedesign from "@/components/PrimeVideoRedesign";
 import Contact from "@/components/Contact";
 import AboutMe from "@/components/AboutMe";
+import { ASHLI_REVEAL_SCROLL_Y, usePortfolioScrollLock } from "@/components/AshliSearchBar";
 
 // Custom official Behance SVG Icon Component
 const BehanceIcon = (props: React.SVGProps<SVGSVGElement>) => (
@@ -58,6 +59,21 @@ export default function Home() {
   const [showPrimeVideo, setShowPrimeVideo] = useState(false);
 
 const [showScrollTop, setShowScrollTop] = useState(false);
+  const [afterPhilosophy, setAfterPhilosophy] = useState(false);
+  usePortfolioScrollLock(menuOpen);
+  useLayoutEffect(() => {
+    if (!menuOpen) return;
+    const root = document.documentElement;
+    root.setAttribute("data-portfolio-menu-open", "true");
+    const desktop = window.matchMedia("(min-width: 768px)");
+    const closeOnDesktop = () => { if (desktop.matches) setMenuOpen(false); };
+    closeOnDesktop();
+    desktop.addEventListener("change", closeOnDesktop);
+    return () => {
+      root.removeAttribute("data-portfolio-menu-open");
+      desktop.removeEventListener("change", closeOnDesktop);
+    };
+  }, [menuOpen]);
   
   useEffect(() => {
     // Redirect large deployment URLs to clean short subdomain to ensure correct copying
@@ -74,9 +90,11 @@ const [showScrollTop, setShowScrollTop] = useState(false);
       setScrolled(window.scrollY > 50);
       
 setShowScrollTop(window.scrollY > 500);
+      setAfterPhilosophy(window.scrollY >= ASHLI_REVEAL_SCROLL_Y);
       
     };
-    window.addEventListener("scroll", handleScroll);
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
@@ -172,10 +190,11 @@ setShowScrollTop(window.scrollY > 500);
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: "100%" }}
                 transition={{ type: "spring", stiffness: 260, damping: 28 }}
-                className="fixed inset-0 bg-[#121212]/96 backdrop-blur-xl z-[100] flex flex-col justify-between p-6 md:hidden select-none"
+                data-portfolio-menu="true"
+                className="fixed inset-0 bg-[#121212]/96 backdrop-blur-xl z-[10001] flex flex-col justify-between gap-6 p-6 md:hidden select-none overflow-y-auto overscroll-contain"
               >
                 {/* Header inside drawer */}
-                <div className="flex justify-between items-center w-full">
+                <div className="flex justify-between items-center w-full shrink-0">
                   <Logo forceShowTextOnMobile={true} onClick={() => {
                     setMenuOpen(false);
                     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -192,7 +211,7 @@ setShowScrollTop(window.scrollY > 500);
                 </div>
 
                 {/* Menu Links with Staggered Slide In (Centered) */}
-                <nav className="flex flex-col gap-6 my-auto items-center text-center w-full">
+                <nav className="flex flex-col gap-6 my-auto items-center text-center w-full shrink-0">
                   {[
                     { name: "What I Do", href: "#what-i-do" },
                     { name: "Projects", href: "#projects" },
@@ -221,7 +240,7 @@ setShowScrollTop(window.scrollY > 500);
                 </nav>
 
                 {/* CTAs & Footer inside drawer (Centered) */}
-                <div className="flex flex-col items-center gap-6 w-full pb-6 pt-4 border-t border-white/5">
+                <div className="flex flex-col items-center gap-6 w-full pb-6 pt-4 border-t border-white/5 shrink-0">
                   <div className="flex items-center gap-3">
                     {/* Resume CTA */}
                     <a 
@@ -295,7 +314,7 @@ setShowScrollTop(window.scrollY > 500);
       
 {/* Scroll-To-Top Up Arrow CTA */}
 <AnimatePresence>
-  {showScrollTop && (
+  {showScrollTop && !menuOpen && (
     <motion.button
       initial={{ opacity: 0, scale: 0.8, y: 20 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -311,7 +330,7 @@ setShowScrollTop(window.scrollY > 500);
           behavior: "smooth",
         })
       }
-      className="fixed bottom-[86px] sm:bottom-[100px] md:bottom-6 right-3 md:right-6 z-40 p-3.5 rounded-full bg-[#121212]/80 border border-white/10 text-white/80 backdrop-blur-md shadow-2xl hover:text-white hover:border-amber-500/50 hover:shadow-[0_0_24px_rgba(245,158,11,0.25)] transition-all duration-300 group focus:outline-none"
+      className={`fixed bottom-[94px] sm:bottom-[100px] ${afterPhilosophy ? "lg:bottom-6" : ""} right-6 md:right-12 z-40 p-3.5 rounded-full bg-[#121212]/80 border border-white/10 text-white/80 backdrop-blur-md shadow-2xl hover:text-white hover:border-amber-500/50 hover:shadow-[0_0_24px_rgba(245,158,11,0.25)] transition-all duration-300 group focus:outline-none`}
       aria-label="Scroll to top"
     >
       <ArrowUp

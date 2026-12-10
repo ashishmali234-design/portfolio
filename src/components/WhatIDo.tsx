@@ -65,9 +65,10 @@ export default function WhatIDo() {
         {/* Title Block - No small yellow text as requested */}
         <div className="mb-16 text-left">
           <motion.h2
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
+            data-portfolio-reveal="true"
+            initial={{ opacity: 0, y: 20, filter: "blur(4px)" }}
+            whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            viewport={{ once: false, amount: 0.12 }}
             transition={{ duration: 0.8 }}
             className="text-4xl md:text-5xl font-black tracking-tight text-white uppercase min-h-[1.2em]"
           >
@@ -80,9 +81,10 @@ export default function WhatIDo() {
           {capabilities.map((cap, idx) => (
             <motion.div
               key={cap.title}
-              initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
+              data-portfolio-reveal="true"
+              initial={{ opacity: 0, y: 30, filter: "blur(4px)" }}
+              whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+              viewport={{ once: false, amount: 0.12 }}
               transition={{ duration: 0.6, delay: idx * 0.08 }}
               className={`group glass-card p-8 rounded-3xl min-h-[280px] relative overflow-hidden flex flex-col items-start transition-all duration-300 ${cap.hoverStyle}`}
             >

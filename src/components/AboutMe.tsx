@@ -15,9 +15,10 @@ export default function AboutMe() {
         {/* Title */}
         <div className="mb-16 text-left">
           <motion.h2
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
+            data-portfolio-reveal="true"
+            initial={{ opacity: 0, y: 20, filter: "blur(4px)" }}
+            whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            viewport={{ once: false, amount: 0.12 }}
             transition={{ duration: 0.8 }}
             className="text-4xl md:text-5xl font-black tracking-tight text-white uppercase min-h-[1.2em]"
           >
@@ -30,9 +31,10 @@ export default function AboutMe() {
           
           {/* Left Column: Rich Bio Text (Spans 2 columns on desktop) */}
           <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
+            data-portfolio-reveal="true"
+            initial={{ opacity: 0, y: 30, filter: "blur(4px)" }}
+            whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            viewport={{ once: false, amount: 0.12 }}
             transition={{ duration: 0.8, delay: 0.1 }}
             className="lg:col-span-2 space-y-6 text-base md:text-lg text-white/70 font-light leading-relaxed text-left"
           >
@@ -49,9 +51,10 @@ export default function AboutMe() {
 
           {/* Right Column: Visual Accent Stats/Details Card (Spans 1 column) */}
           <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
+            data-portfolio-reveal="true"
+            initial={{ opacity: 0, y: 30, filter: "blur(4px)" }}
+            whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            viewport={{ once: false, amount: 0.12 }}
             transition={{ duration: 0.8, delay: 0.25 }}
             className="glass-card p-8 rounded-3xl border border-white/5 relative overflow-hidden flex flex-col justify-between"
           >

@@ -73,9 +73,10 @@ export default function Contact() {
       <div className="max-w-6xl mx-auto">
         {/* Contact Form Section */}
         <motion.div 
-          initial={{ opacity: 0, y: 40 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
+          data-portfolio-reveal="true"
+          initial={{ opacity: 0, y: 40, filter: "blur(4px)" }}
+          whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+          viewport={{ once: false, amount: 0.12 }}
           transition={{ duration: 0.8 }}
           className="p-8 md:p-12 glass-card rounded-3xl relative overflow-hidden pointer-events-auto"
         >

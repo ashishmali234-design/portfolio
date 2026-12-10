@@ -6,12 +6,42 @@ import { usePathname } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import type { ReactNode } from "react";
 import styles from "./AshliSearchBar.module.css";
+import Typewriter from "./Typewriter";
+
+export const ASHLI_REVEAL_SCROLL_Y = 2700;
+
+// Shared lock: chat and menu cannot accidentally unlock one another.
+let pageLocks = 0;
+let restorePage: (() => void) | null = null;
+export function usePortfolioScrollLock(active: boolean) {
+  useLayoutEffect(() => {
+    if (!active) return;
+    const html = document.documentElement;
+    const body = document.body;
+    if (pageLocks++ === 0) {
+      const old = { htmlOverflow: html.style.overflow, htmlOverscroll: html.style.overscrollBehavior, bodyOverflow: body.style.overflow, bodyPadding: body.style.paddingRight };
+      const gap = Math.max(0, window.innerWidth - html.clientWidth);
+      if (gap) body.style.paddingRight = `${parseFloat(getComputedStyle(body).paddingRight || "0") + gap}px`;
+      html.style.overflow = "hidden";
+      html.style.overscrollBehavior = "none";
+      body.style.overflow = "hidden";
+      restorePage = () => {
+        html.style.overflow = old.htmlOverflow;
+        html.style.overscrollBehavior = old.htmlOverscroll;
+        body.style.overflow = old.bodyOverflow;
+        body.style.paddingRight = old.bodyPadding;
+      };
+    }
+    return () => { if (--pageLocks === 0) { restorePage?.(); restorePage = null; } };
+  }, [active]);
+}
 
 const QUESTIONS = [
   "Ask me anything about Ashish...",
   "What does Ashish do?",
   "What skills does Ashish have?",
   "What has Ashish worked on?",
+  "Why should we hire Ashish?",
 ];
 
 function GoldStars({ className }: { className?: string }) {
@@ -40,7 +70,7 @@ export function AshliDockSection() {
     <section id="ashli-intelligence" className={styles.section} aria-labelledby="ashli-intelligence-title">
       <motion.div className={styles.sectionCopy} initial={reduce ? false : "hidden"} whileInView="shown" viewport={{ amount: 0.3 }} variants={{ hidden: {}, shown: { transition: { staggerChildren: reduce ? 0 : 0.12 } } }}>
         <motion.div className={styles.eyebrow} variants={{ hidden, shown }} transition={{ duration: reduce ? 0 : 0.65 }}>✧ INTRODUCING ASHLI AI</motion.div>
-        <motion.h2 id="ashli-intelligence-title" className={styles.heading} variants={{ hidden, shown }} transition={{ duration: reduce ? 0 : 0.85 }}>Curiosity meets<br /><span>Intelligence.</span></motion.h2>
+        <motion.h2 id="ashli-intelligence-title" className={styles.heading} variants={{ hidden, shown }} transition={{ duration: reduce ? 0 : 0.85 }}><Typewriter segments={[{ text: "Curiosity meets\n" }, { text: "Intelligence.", className: styles.goldTitle }]} delay={100} speed={35} /></motion.h2>
         <motion.p className={styles.description} variants={{ hidden, shown }} transition={{ duration: reduce ? 0 : 0.65 }}>A more personal way to explore Ashish&apos;s portfolio.</motion.p>
       </motion.div>
       <div id="ashli-dock-slot" className={styles.dockSlot} />
@@ -60,7 +90,8 @@ interface Props {
   children: ReactNode;
 }
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
-const ease = [0.16, 1, 0.3, 1] as const;
+const ease = [0.22, 1, 0.36, 1] as const;
+const MORPH_SECONDS = 0.72;
 
 // The same portal host moves into the actual footer slot. While docked,
 // browser layout (not a scroll animation) moves it with the page.
@@ -88,24 +119,7 @@ export default function AshliSearchBar({ input, onInputChange, onSend, onOpen, i
     return () => { node.remove(); };
   }, []);
 
-  // Lock the background without moving the Hero scroll position.
-  useLayoutEffect(() => {
-    if (!isOpen) return;
-    const html = document.documentElement;
-    const body = document.body;
-    const old = { htmlOverflow: html.style.overflow, htmlOverscroll: html.style.overscrollBehavior, bodyOverflow: body.style.overflow, bodyPadding: body.style.paddingRight };
-    const gap = Math.max(0, window.innerWidth - html.clientWidth);
-    if (gap) body.style.paddingRight = `${parseFloat(getComputedStyle(body).paddingRight || "0") + gap}px`;
-    html.style.overflow = "hidden";
-    html.style.overscrollBehavior = "none";
-    body.style.overflow = "hidden";
-    return () => {
-      html.style.overflow = old.htmlOverflow;
-      html.style.overscrollBehavior = old.htmlOverscroll;
-      body.style.overflow = old.bodyOverflow;
-      body.style.paddingRight = old.bodyPadding;
-    };
-  }, [isOpen]);
+  usePortfolioScrollLock(isOpen);
 
   useLayoutEffect(() => {
     if (!host) return;
@@ -128,17 +142,16 @@ export default function AshliSearchBar({ input, onInputChange, onSend, onOpen, i
       const vh = vv?.height ?? window.innerHeight;
       const offset = vv?.offsetTop ?? 0;
       const mobile = vw < 768;
+      const gutter = mobile ? 24 : 48;
       const bar = vw < 640 ? 58 : 64;
       const y = window.scrollY;
       const home = pathname === "/";
-      // The existing Overlay.tsx fades the first Hero text to zero at 200px.
-      // what-i-do exists only after the existing loader is complete.
-      const nowReady = !home || Boolean(document.getElementById("what-i-do") && y >= 200);
+      // Philosophy fades to zero at 2700px in the existing Overlay.
+      // The canvas, scroll thresholds and loader are otherwise unchanged.
+      const nowReady = !home || Boolean(document.getElementById("what-i-do") && y >= ASHLI_REVEAL_SCROLL_Y);
       const keyboard = Boolean(vv && vh < window.innerHeight - 120);
-      // Avoid the original Scroll to explore indicator until it fades at 2600px.
-      const heroOffset = home && y >= 200 && y < 2600 && !keyboard ? 136 * clamp((2600-y)/200, 0, 1) : 0;
-      const floatBottom = offset + vh - (mobile ? 16 : 24) - heroOffset;
-      const floatWidth = Math.max(56, Math.min(530, vw - 24));
+      const floatBottom = offset + vh - (keyboard ? 12 : 24);
+      const floatWidth = Math.max(56, Math.min(530, vw - 2 * gutter));
       let bottom = floatBottom;
       let x = vw / 2;
       let w = floatWidth;
@@ -151,29 +164,31 @@ export default function AshliSearchBar({ input, onInputChange, onSend, onOpen, i
         x += (r.left + r.width / 2 - x) * progress;
         bottom = Math.min(floatBottom, r.bottom);
       }
-      if (focusedRef.current && host.parentElement !== slot) { bottom = keyboard ? offset + vh - 12 : floatBottom; w = floatWidth; x = vw / 2; }
+      if (focusedRef.current && host.parentElement !== slot) { bottom = floatBottom; w = floatWidth; x = vw / 2; }
       const modeChanged = previousReady.current !== null && previousReady.current !== nowReady;
       previousReady.current = nowReady;
       setReady(nowReady);
       if (!nowReady && !isOpen) {
         bottom = offset + vh - 24;
         w = 56;
-        x = vw - 24 - w / 2;
+        x = vw - gutter - w / 2;
       }
-      const panel = Math.max(bar, Math.min(600, vh - 28));
+      const panel = Math.max(bar, Math.min(600, vh - (keyboard ? 24 : 48)));
       setSize(old => old.bar === bar && old.panel === panel ? old : { bar, panel });
-      if (isOpen) { bottom = offset + vh - 12; w = Math.min(540, vw - 24); x = vw / 2; }
+      if (isOpen) { bottom = floatBottom; w = Math.min(560, vw - 2 * gutter); x = vw / 2; }
       if ((toggle || modeChanged) && !reduce && !keyboard) {
         window.clearTimeout(settle);
-        const duration = modeChanged && !toggle && !isOpen ? 0.85 : 0.56;
+        const duration = modeChanged && !toggle && !isOpen ? 0.9 : MORPH_SECONDS;
         const before = host.getBoundingClientRect();
         host.style.transition = "none";
         if (before.width && before.height) fixed(before.bottom, before.left + before.width/2, before.width);
         else fixed(bottom,x,w);
         void host.offsetWidth;
         transitioning = true;
-        const timing = `${duration}s cubic-bezier(.16,1,.3,1)`;
-        host.style.transition = `top ${timing}, left ${timing}, width ${timing}`;
+        const timing = `${duration}s cubic-bezier(.22,1,.36,1)`;
+        host.style.transition = modeChanged && !toggle && !isOpen
+          ? `top ${timing}, left ${timing}, width .76s cubic-bezier(.22,1,.36,1) .10s`
+          : `top ${timing}, left ${timing}, width ${timing}`;
         fixed(bottom,x,w);
         settle = window.setTimeout(() => { transitioning = false; host.style.transition = "none"; measure(); }, duration * 1000 + 35);
         return;
@@ -241,9 +256,9 @@ export default function AshliSearchBar({ input, onInputChange, onSend, onOpen, i
   return <>
     {isOpen && createPortal(<div className={styles.backdrop} aria-hidden="true" />, document.body)}
     {createPortal(
-      <motion.div className={`${styles.surface} ${isOpen ? styles.expanded : ""} ${compact ? styles.compact : ""}`} initial={false} animate={{ height: isOpen ? size.panel : compact ? 56 : size.bar, borderRadius: isOpen ? 24 : 999 }} transition={{ duration: reduce ? 0 : 0.56, ease: [...ease] as [number, number, number, number] }}>
+      <motion.div className={`${styles.surface} ${isOpen ? styles.expanded : ""} ${compact ? styles.compact : ""}`} initial={false} animate={{ height: isOpen ? size.panel : compact ? 56 : size.bar, borderRadius: isOpen ? 26 : compact ? 28 : size.bar / 2 }} transition={{ duration: reduce ? 0 : MORPH_SECONDS, ease: [...ease] as [number, number, number, number] }}>
         <AnimatePresence initial={false}>
-          {isOpen && <motion.div key="conversation" className={styles.conversation} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 5 }} transition={{ duration: reduce ? 0 : 0.22, delay: reduce ? 0 : 0.08 }}>{children}</motion.div>}
+          {isOpen && <motion.div key="conversation" className={styles.conversation} initial={{ opacity: 0, y: 10, filter: "blur(5px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} exit={{ opacity: 0, y: 5, filter: "blur(3px)", transition: { duration: reduce ? 0 : 0.16 } }} transition={{ duration: reduce ? 0 : 0.32, delay: reduce ? 0 : 0.15 }}>{children}</motion.div>}
         </AnimatePresence>
         <button
           type="button"

@@ -7,6 +7,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import type { ReactNode } from "react";
 import styles from "./AshliSearchBar.module.css";
 import Typewriter from "./Typewriter";
+import AshliParticleWave from "./AshliParticleWave";
 
 export const ASHLI_REVEAL_SCROLL_Y = 2700;
 
@@ -68,6 +69,7 @@ export function AshliDockSection() {
   const shown = { opacity: 1, y: 0, filter: "blur(0px)" };
   return (
     <section id="ashli-intelligence" className={styles.section} aria-labelledby="ashli-intelligence-title">
+      <AshliParticleWave />
       <motion.div className={styles.sectionCopy} initial={reduce ? false : "hidden"} whileInView="shown" viewport={{ amount: 0.3 }} variants={{ hidden: {}, shown: { transition: { staggerChildren: reduce ? 0 : 0.12 } } }}>
         <motion.div className={styles.eyebrow} variants={{ hidden, shown }} transition={{ duration: reduce ? 0 : 0.65 }}>✧ INTRODUCING ASHLI AI</motion.div>
         <motion.h2 id="ashli-intelligence-title" className={styles.heading} variants={{ hidden, shown }} transition={{ duration: reduce ? 0 : 0.85 }}><Typewriter segments={[{ text: "Curiosity meets\n" }, { text: "Intelligence.", className: styles.goldTitle }]} delay={100} speed={35} /></motion.h2>

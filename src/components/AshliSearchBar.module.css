@@ -22,7 +22,7 @@
   z-index: -1;
   pointer-events: none;
   /* Fade to transparent before every edge of the section. */
-  background: radial-gradient(ellipse 50% 46% at 50% 54%, rgba(170,124,40,.18) 0%, rgba(170,124,40,.10) 30%, rgba(170,124,40,.025) 70%, transparent 100%);
+  background: radial-gradient(ellipse 50% 46% at 50% 54%, rgba(190,145,63,.25) 0%, rgba(180,135,52,.14) 30%, rgba(170,124,40,.035) 70%, transparent 100%);
 }
 .sectionCopy { position: relative; }
 .eyebrow {

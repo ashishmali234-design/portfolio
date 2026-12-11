@@ -24,10 +24,21 @@ export default function AshliParticleWave() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    const section = canvas?.parentElement;
-    const ctx = canvas?.getContext("2d");
-    if (!canvas || !section || !ctx) return;
+    const node = canvasRef.current;
+    const parent = node?.parentElement;
+    const context = node?.getContext("2d");
+    if (!node || !parent || !context) return;
+    const canvas: HTMLCanvasElement = node;
+    const section: HTMLElement = parent;
+    const ctx: CanvasRenderingContext2D = context;
+
+    // Draw beyond the inner max-width container, but never over the footer.
+    const drawingArea = section.closest<HTMLElement>("#contact") ?? section;
+    const footer = section.nextElementSibling;
+    const form = section.previousElementSibling;
+    const slot = section.querySelector<HTMLElement>("#ashli-dock-slot");
+    const copy = canvas.nextElementSibling as HTMLElement | null;
+    let barCenter = 0.65, textTop = 0.2, textBottom = 0.55;
 
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
     let reduced = media.matches;
@@ -84,21 +95,21 @@ export default function AshliParticleWave() {
 
         // Blended zones: upper ambient field, centre scattered field, lower wave.
         let bx = u * width + Math.sin(v * 4 + phase) * width * 0.022;
-        let by = height * 0.73 + ridge * height * 0.106 + v * height * 0.16 + fold * height * 0.048;
+        let by = height * Math.min(0.83, barCenter + 0.095) + ridge * height * 0.085 + v * height * 0.135 + fold * height * 0.04;
 
         if (p.zone === 1) {
           const upper =
             Math.sin(u * 9.5 + t * 0.58 + v * 2.1) * 0.68 +
             Math.cos(u * 16 - t * 0.46 + v * 3.1) * 0.3;
           bx = u * width + Math.cos(v * 4 + phase) * width * 0.023;
-          by = height * 0.27 + upper * height * 0.103 + v * height * 0.155 + fold * height * 0.034;
+          by = height * Math.max(0.24, barCenter - 0.13) + upper * height * 0.10 + v * height * 0.15 + fold * height * 0.034;
         } else if (p.zone === 2) {
           bx = u * width + Math.sin(t * 0.45 + p.phase) * 8;
-          by = height * (0.02 + p.spread * 0.96) + Math.cos(t * 0.42 + p.phase) * 10;
+          by = height * p.spread + Math.cos(t * 0.42 + p.phase) * 10;
         } else if (p.zone === 3) {
           const lower = Math.sin(u * 8.6 - t * 0.52 + v * 2.7) * 0.56 + Math.cos(u * 17 + t * 0.34) * 0.18;
           bx = u * width + Math.sin(v * 3.2 + phase) * width * 0.018;
-          by = height * 0.88 + lower * height * 0.05 + v * height * 0.07;
+          by = height * (0.84 + p.spread * 0.115) + lower * height * 0.045 + v * height * 0.09;
         }
 
         const dx = pointer.sx - bx;
@@ -141,20 +152,23 @@ export default function AshliParticleWave() {
         const side = smooth(Math.abs(u - 0.5) * 2);
         const zoneLight =
           p.zone === 0
-            ? 1.18
+            ? 1.12
             : p.zone === 1
-              ? 0.58 + side * 0.4
+              ? 0.42 + side * 0.36
               : p.zone === 3
-                ? 0.92
-                : 0.46 + side * 0.21;
+                ? 0.94
+                : 0.50 + side * 0.18;
 
-        const textFade = 1 - 0.26 * (1 - side) * (1 - smooth(Math.abs(by / height - 0.34) / 0.28));
+        // Quiet the actual copy area, even when a particle follows the pointer.
+        const yRatio = p.y / height;
+        const copyMask = smooth((yRatio - textTop + 0.06) / 0.06)
+          * (1 - smooth((yRatio - textBottom) / 0.075));
+        const textFade = 1 - 0.68 * copyMask * (1 - side * 0.78);
         const shimmer = 0.76 + Math.sin(p.phase + t * 0.8 + u * 9) * 0.24;
         const fade =
-          smooth((p.x + 2) / Math.max(18, width * 0.035)) *
-          smooth((width - p.x + 2) / Math.max(18, width * 0.035)) *
-          smooth((p.y + 2) / 16) *
-          smooth((height - p.y + 2) / 16);
+          // No horizontal fade or inner gutter; only feather into adjacent sections.
+          (0.38 + 0.62 * smooth(p.y / 22)) *
+          (0.28 + 0.72 * smooth((height - p.y) / 26));
 
         const alpha = Math.min(
           0.98,
@@ -174,18 +188,37 @@ export default function AshliParticleWave() {
     }
 
     function resize() {
-      width = canvas.clientWidth;
-      height = canvas.clientHeight;
-      if (!width || !height) return;
+      const inner = section.getBoundingClientRect();
+      const outer = drawingArea.getBoundingClientRect();
+      // Include the empty spacing from the contact card to the footer divider.
+      // Absolute positioning keeps every content position and the docking slot intact.
+      const left = drawingArea === section ? 0 : outer.left + drawingArea.clientLeft - inner.left;
+      const top = form && drawingArea !== section
+        ? Math.min(0, form.getBoundingClientRect().bottom - inner.top) : 0;
+      const bottom = footer && drawingArea !== section
+        ? Math.max(inner.height, footer.getBoundingClientRect().top - inner.top) : inner.height;
+      const newWidth = drawingArea.clientWidth;
+      const newHeight = Math.ceil(bottom - top);
+      if (!newWidth || !newHeight) return;
+      canvas.style.left = `${left}px`;
+      canvas.style.top = `${top}px`;
+      canvas.style.width = `${newWidth}px`;
+      canvas.style.height = `${newHeight}px`;
+      barCenter = slot ? clamp((slot.offsetTop + slot.offsetHeight / 2 - top) / newHeight, 0, 1) : 0.65;
+      textTop = copy ? (copy.offsetTop - top) / newHeight : 0.2;
+      textBottom = copy ? (copy.offsetTop + copy.offsetHeight - top) / newHeight : 0.55;
+      if (newWidth === width && newHeight === height && particles.length) return;
+      width = newWidth;
+      height = newHeight;
       const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       seed = 714;
-      const count = width < 640 ? 2600 : 4700;
+      const count = width < 640 ? 3000 : Math.min(6200, Math.round(4800 * Math.max(1, width / 1152)));
       particles = Array.from({ length: count }, (_, i) => {
-        const zone = i < count * 0.42 ? 0 : i < count * 0.68 ? 1 : i < count * 0.9 ? 2 : 3;
+        const zone = i < count * 0.35 ? 0 : i < count * 0.49 ? 1 : i < count * 0.80 ? 2 : 3;
         return {
           u: random(),
           v: random() * 2 - 1,
@@ -235,9 +268,14 @@ export default function AshliParticleWave() {
     }
 
     function locate(e: PointerEvent) {
-      const rect = section.getBoundingClientRect();
-      const x = clamp(e.clientX - rect.left, 0, width);
-      const y = clamp(e.clientY - rect.top, 0, height);
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      if (x < 0 || x > width || y < 0 || y > height) {
+        pointer.target = 0;
+        tapUntil = 0;
+        return false;
+      }
       if (pointer.strength < 0.01) {
         pointer.sx = x;
         pointer.sy = y;
@@ -245,6 +283,7 @@ export default function AshliParticleWave() {
       pointer.x = x;
       pointer.y = y;
       pointer.target = 1;
+      return true;
     }
 
     function isControl(e: PointerEvent) {
@@ -265,8 +304,8 @@ export default function AshliParticleWave() {
 
     function down(e: PointerEvent) {
       if (reduced || !e.isPrimary || isControl(e)) return;
+      if (!locate(e)) return;
       if (e.pointerType === "touch" || e.pointerType === "pen") touchId = e.pointerId;
-      locate(e);
       if (e.pointerType === "touch") tapUntil = performance.now() + 420;
       ripples.push({ x: pointer.x, y: pointer.y, age: 0 });
       if (ripples.length > 3) ripples.shift();
@@ -312,16 +351,20 @@ export default function AshliParticleWave() {
       }
     }
 
-    section.addEventListener("pointermove", move, { passive: true });
-    section.addEventListener("pointerdown", down, { passive: true });
-    section.addEventListener("pointerleave", leave, { passive: true });
+    drawingArea.addEventListener("pointermove", move, { passive: true });
+    drawingArea.addEventListener("pointerdown", down, { passive: true });
+    drawingArea.addEventListener("pointerleave", leave, { passive: true });
     window.addEventListener("pointerup", release, { passive: true });
     window.addEventListener("pointercancel", cancel, { passive: true });
     document.addEventListener("visibilitychange", visibility);
     media.addEventListener("change", motionChange);
 
     const resizeObserver = new ResizeObserver(resize);
-    resizeObserver.observe(canvas);
+    resizeObserver.observe(section);
+    if (drawingArea !== section) resizeObserver.observe(drawingArea);
+    if (footer) resizeObserver.observe(footer);
+    if (form) resizeObserver.observe(form);
+    if (copy) resizeObserver.observe(copy);
 
     const intersectionObserver = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
@@ -331,7 +374,7 @@ export default function AshliParticleWave() {
         stop();
       }
     });
-    intersectionObserver.observe(section);
+    intersectionObserver.observe(canvas);
 
     resize();
 
@@ -340,9 +383,9 @@ export default function AshliParticleWave() {
       stop();
       resizeObserver.disconnect();
       intersectionObserver.disconnect();
-      section.removeEventListener("pointermove", move);
-      section.removeEventListener("pointerdown", down);
-      section.removeEventListener("pointerleave", leave);
+      drawingArea.removeEventListener("pointermove", move);
+      drawingArea.removeEventListener("pointerdown", down);
+      drawingArea.removeEventListener("pointerleave", leave);
       window.removeEventListener("pointerup", release);
       window.removeEventListener("pointercancel", cancel);
       document.removeEventListener("visibilitychange", visibility);
@@ -356,7 +399,8 @@ export default function AshliParticleWave() {
       aria-hidden="true"
       style={{
         position: "absolute",
-        inset: 0,
+        top: 0,
+        left: 0,
         width: "100%",
         height: "100%",
         zIndex: -1,

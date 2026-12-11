@@ -26,6 +26,7 @@ export default function Typewriter({
   trigger,
 }: TypewriterProps) {
   const [charCount, setCharCount] = useState(0);
+  const [hasStarted, setHasStarted] = useState(false);
   const ref = useRef<HTMLSpanElement>(null);
   const reduced = useReducedMotion() === true;
   const autoInView = useInView(ref, { once: false, amount: "some" });
@@ -35,15 +36,19 @@ export default function Typewriter({
   const totalChars = fullText.length;
 
   useEffect(() => {
-    if (reduced) { setCharCount(totalChars); return; }
+    if (reduced) { setCharCount(totalChars); setHasStarted(true); return; }
+    // Keep the last typed text in place while the fade-out plays.
+    // Only reset it when the title enters again.
+    if (!isActivated) { setHasStarted(false); return; }
+    setHasStarted(false);
     setCharCount(0);
-    if (!isActivated) return;
     let timer: ReturnType<typeof setTimeout>;
     let cancelled = false;
     let current = 0;
     const type = () => {
       if (cancelled) return;
       current += 1;
+      if (current === 1) setHasStarted(true);
       setCharCount(Math.min(current, totalChars));
       if (current < totalChars) timer = setTimeout(type, Math.max(1, speed));
     };
@@ -54,14 +59,14 @@ export default function Typewriter({
   let currentOffset = 0;
   const visibleChars = reduced ? totalChars : charCount;
   return (
-    <span ref={ref} className={`${className} whitespace-pre-wrap inline-block`}>
+    <span ref={ref} className={`${className} whitespace-pre-wrap inline-block min-w-px min-h-[1em] max-w-full`}>
       <span className="sr-only">{fullText}</span>
       <motion.span
         aria-hidden="true"
-        className="inline"
-        initial={false}
-        animate={reduced || isActivated ? { opacity: 1, filter: "blur(0px)" } : { opacity: 0, filter: "blur(5px)" }}
-        transition={{ duration: reduced ? 0 : 0.6, ease: [0.22, 1, 0.36, 1] }}
+        className="inline-block max-w-full"
+        initial={reduced ? false : { opacity: 0, filter: "blur(7px)" }}
+        animate={reduced || (isActivated && hasStarted) ? { opacity: 1, filter: "blur(0px)" } : { opacity: 0, filter: "blur(7px)" }}
+        transition={{ duration: reduced ? 0 : isActivated ? 0.75 : 0.38, ease: [0.22, 1, 0.36, 1] }}
       >
         {activeSegments.map((seg, idx) => {
           const segLen = seg.text.length;

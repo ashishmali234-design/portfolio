@@ -110,8 +110,8 @@ export default function AshliParticleWave() {
         // Keep the headline and description readable. The lower wave is
         // intentionally more luminous around the original golden search bar.
         const side = smooth(Math.abs(u - 0.5) * 2);
-        const zoneLight = p.zone === 0 ? 1.05 : p.zone === 1
-          ? 0.44 + side * 0.48 : 0.36 + side * 0.27;
+        const zoneLight = p.zone === 0 ? 1.14 : p.zone === 1
+          ? 0.55 + side * 0.48 : 0.45 + side * 0.30;
         const textFade = 1 - 0.32 * (1 - side)
           * (1 - smooth(Math.abs(by / height - 0.34) / 0.27));
         const shimmer = 0.72 + Math.sin(p.phase + t * 0.8 + u * 9) * 0.28;
@@ -144,7 +144,7 @@ export default function AshliParticleWave() {
       const orbitCount = width < 640 ? 24 : 42;
       particles = Array.from({ length: count }, (_, i) => ({
         u: random(), v: random() * 2 - 1, phase: random() * Math.PI * 2,
-        depth: random(), size: 0.65 + random() * 0.95, alpha: 0.23 + random() * 0.64,
+        depth: random(), size: 0.78 + random() * 0.92, alpha: 0.26 + random() * 0.66,
         orbit: i < (width < 640 ? 14 : 20) ? 2 : i < orbitCount ? 1 : 0,
         repel: random() < 0.2,
         zone: i < count * 0.52 ? 0 : i < count * 0.82 ? 1 : 2,

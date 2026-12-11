@@ -84,6 +84,7 @@ interface Props {
   onInputChange: (value: string) => void;
   onSend: () => void;
   onOpen: () => void;
+  onClose?: () => void;
   isOpen: boolean;
   isLoading: boolean;
   onReadyChange?: (ready: boolean) => void;
@@ -97,7 +98,7 @@ type Geometry = { bottom: number; x: number; w: number };
 
 // The same portal host moves into the actual footer slot. While docked,
 // browser layout (not a scroll animation) moves it with the page.
-export default function AshliSearchBar({ input, onInputChange, onSend, onOpen, isOpen, isLoading, onReadyChange, children }: Props) {
+export default function AshliSearchBar({ input, onInputChange, onSend, onOpen, onClose, isOpen, isLoading, onReadyChange, children }: Props) {
   const pathname = usePathname();
   const reduce = useReducedMotion();
   const [host, setHost] = useState<HTMLDivElement | null>(null);
@@ -261,7 +262,24 @@ export default function AshliSearchBar({ input, onInputChange, onSend, onOpen, i
 
   if (!host) return null;
   return <>
-    {(isOpen || holdLock) && createPortal(<motion.div className={styles.backdrop} aria-hidden="true" initial={{ opacity: 0 }} animate={{ opacity: isOpen ? 1 : 0 }} transition={{ duration: reduce ? 0 : MORPH_SECONDS, ease: morphEase }} />, document.body)}
+    {(isOpen || holdLock) && createPortal(
+      <div
+        className={styles.backdrop}
+        aria-hidden="true"
+        onClick={isOpen ? onClose : undefined}
+      >
+        <motion.div
+          className={styles.backdropBlur}
+          initial={reduce ? false : { opacity: 0, maskSize: "0vmax 0vmax", WebkitMaskSize: "0vmax 0vmax" }}
+          animate={{
+            opacity: isOpen ? 1 : 0,
+            maskSize: isOpen ? "240vmax 240vmax" : "0vmax 0vmax",
+            WebkitMaskSize: isOpen ? "240vmax 240vmax" : "0vmax 0vmax",
+          }}
+          transition={{ duration: reduce ? 0 : MORPH_SECONDS, ease: morphEase }}
+        />
+      </div>, document.body
+    )}
     {createPortal(
       <motion.div className={`${styles.surface} ${isOpen ? styles.expanded : ""} ${compact ? styles.compact : ""}`} initial={false} animate={{ height: isOpen ? size.panel : compact ? 56 : size.bar, borderRadius: isOpen ? 26 : compact ? 28 : size.bar / 2 }} transition={{ duration: reduce ? 0 : MORPH_SECONDS, ease: morphEase }}>
         <AnimatePresence initial={false}>

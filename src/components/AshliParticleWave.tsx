@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 type Particle = {
   u: number; v: number; phase: number; depth: number;
   size: number; alpha: number; orbit: number; repel: boolean;
+  zone: number; spread: number;
   x: number; y: number;
 };
 type Ripple = { x: number; y: number; age: number };
@@ -54,9 +55,23 @@ export default function AshliParticleWave() {
           + Math.sin(u * 22 + t * 0.55 + v * 3.5) * 0.24
           + Math.cos(u * 6 - t * 0.7) * 0.3;
         const fold = Math.sin(v * 5.5 + u * 10 - t * 0.8);
-        const bx = u * width + Math.sin(v * 4 + phase) * width * 0.022;
-        const by = height * 0.72 + ridge * height * 0.088
-          + v * height * 0.095 + fold * height * 0.036;
+        // Overlapping, feathered zones: a primary lower wave, a lighter
+        // upper wave, and fine ambient particles throughout the section.
+        // No separate containers or hard horizontal boundaries.
+        let bx = u * width + Math.sin(v * 4 + phase) * width * 0.022;
+        let by = height * 0.72 + ridge * height * 0.105
+          + v * height * 0.135 + fold * height * 0.045;
+        if (p.zone === 1) {
+          const upper = Math.sin(u * 9.5 + t * 0.58 + v * 2.1) * 0.68
+            + Math.cos(u * 16 - t * 0.46 + v * 3.1) * 0.3;
+          bx = u * width + Math.cos(v * 4 + phase) * width * 0.025;
+          by = height * 0.30 + upper * height * 0.10
+            + v * height * 0.145 + fold * height * 0.035;
+        } else if (p.zone === 2) {
+          bx = u * width + Math.sin(t * 0.45 + p.phase) * 8;
+          by = height * (0.06 + p.spread * 0.88)
+            + Math.cos(t * 0.40 + p.phase) * 10;
+        }
         const dx = pointer.sx - bx, dy = pointer.sy - by;
         const distance = Math.hypot(dx, dy);
         const local = smooth(1 - distance / radius) * strength;
@@ -91,13 +106,20 @@ export default function AshliParticleWave() {
         }
         if (reset) { p.x = tx; p.y = ty; }
         else { p.x += (tx - p.x) * follow; p.y += (ty - p.y) * follow; }
-        const edge = Math.pow(Math.max(0, 1 - Math.abs(v)), 0.65);
+        const edge = p.zone === 2 ? 0.72 : Math.pow(Math.max(0, 1 - Math.abs(v)), 0.65);
+        // Keep the headline and description readable. The lower wave is
+        // intentionally more luminous around the original golden search bar.
+        const side = smooth(Math.abs(u - 0.5) * 2);
+        const zoneLight = p.zone === 0 ? 1.05 : p.zone === 1
+          ? 0.44 + side * 0.48 : 0.36 + side * 0.27;
+        const textFade = 1 - 0.32 * (1 - side)
+          * (1 - smooth(Math.abs(by / height - 0.34) / 0.27));
         const shimmer = 0.72 + Math.sin(p.phase + t * 0.8 + u * 9) * 0.28;
         const fade = smooth(p.x / Math.max(24, width * 0.07))
           * smooth((width - p.x) / Math.max(24, width * 0.07))
           * smooth(p.y / 35) * smooth((height - p.y) / 55);
         const alpha = Math.min(0.9, (p.alpha * edge * shimmer * (0.6 + 0.4 * Math.abs(fold))
-          + local * 0.18 + orbitBlend * 0.13) * fade);
+          * zoneLight * textFade + local * 0.18 + orbitBlend * 0.13) * fade);
         if (alpha < 0.025) continue;
         ctx!.globalAlpha = alpha;
         ctx!.fillStyle = p.depth > 0.83 ? "#F2D9A1" : "#C9A668";
@@ -118,12 +140,15 @@ export default function AshliParticleWave() {
       canvas!.height = Math.round(height * dpr);
       ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
       seed = 714;
-      const count = width < 640 ? 1800 : 3200;
+      const count = width < 640 ? 2300 : 4200;
       const orbitCount = width < 640 ? 24 : 42;
       particles = Array.from({ length: count }, (_, i) => ({
         u: random(), v: random() * 2 - 1, phase: random() * Math.PI * 2,
-        depth: random(), size: 0.5 + random() * 0.95, alpha: 0.16 + random() * 0.60,
-        orbit: i < (width < 640 ? 14 : 20) ? 2 : i < orbitCount ? 1 : 0, repel: random() < 0.2, x: 0, y: 0,
+        depth: random(), size: 0.65 + random() * 0.95, alpha: 0.23 + random() * 0.64,
+        orbit: i < (width < 640 ? 14 : 20) ? 2 : i < orbitCount ? 1 : 0,
+        repel: random() < 0.2,
+        zone: i < count * 0.52 ? 0 : i < count * 0.82 ? 1 : 2,
+        spread: random(), x: 0, y: 0,
       }));
       draw(0, true);
     }

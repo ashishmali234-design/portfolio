@@ -584,7 +584,10 @@ if (isOpen && el) {
 <AshliSearchBar
   input={input}
   onInputChange={setInput}
-  isOpen={isOpen}
+  
+isOpen={isOpen}
+onClose={() => setIsOpen(false)}
+
   isLoading={isLoading}
   onReadyChange={setIsSearchReady}
   onOpen={() => {

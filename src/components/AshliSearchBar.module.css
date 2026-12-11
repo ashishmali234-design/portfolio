@@ -21,7 +21,8 @@
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background: radial-gradient(ellipse at 50% 57%, rgba(170,124,40,.16) 0%, rgba(170,124,40,.07) 32%, transparent 67%);
+  /* Fade to transparent before every edge of the section. */
+  background: radial-gradient(ellipse 50% 46% at 50% 54%, rgba(170,124,40,.18) 0%, rgba(170,124,40,.10) 30%, rgba(170,124,40,.025) 70%, transparent 100%);
 }
 .sectionCopy { position: relative; }
 .eyebrow {
@@ -117,7 +118,29 @@
   max-width: calc(100vw - 16px);
 }
 .docked { max-width: 100%; margin: 0 auto; }
-.backdrop { position: fixed; inset: 0; z-index: 9997; background: rgba(0,0,0,.12); touch-action: none; overscroll-behavior: none; }
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9997;
+  touch-action: none;
+  overscroll-behavior: none;
+}
+/* The overlay receives outside taps across the entire viewport. The
+   soft-edged visual layer grows from the bottom without moving the page. */
+.backdropBlur {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: rgba(0,0,0,.32);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  -webkit-mask-image: radial-gradient(circle farthest-corner at 50% 100%, #000 0%, #000 55%, transparent 90%);
+  mask-image: radial-gradient(circle farthest-corner at 50% 100%, #000 0%, #000 55%, transparent 90%);
+  -webkit-mask-position: center bottom;
+  mask-position: center bottom;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
 .surface {
   margin: 0 auto;
   position: relative;

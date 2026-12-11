@@ -58,15 +58,29 @@ export default function Typewriter({
 
   let currentOffset = 0;
   const visibleChars = reduced ? totalChars : charCount;
+  const revealing = isActivated && hasStarted;
+  // Let the blur clear over the typing duration, not before typing ends.
+  const revealDuration = Math.max(0.85, Math.max(0, totalChars - 1) * Math.max(1, speed) / 1000 + 0.24);
   return (
     <span ref={ref} className={`${className} whitespace-pre-wrap inline-block min-w-px min-h-[1em] max-w-full`}>
       <span className="sr-only">{fullText}</span>
       <motion.span
         aria-hidden="true"
         className="inline-block max-w-full"
-        initial={reduced ? false : { opacity: 0, filter: "blur(7px)" }}
-        animate={reduced || (isActivated && hasStarted) ? { opacity: 1, filter: "blur(0px)" } : { opacity: 0, filter: "blur(7px)" }}
-        transition={{ duration: reduced ? 0 : isActivated ? 0.75 : 0.38, ease: [0.22, 1, 0.36, 1] }}
+        initial={reduced ? false : { opacity: 0, filter: "blur(8px)" }}
+        animate={reduced
+          ? { opacity: 1, filter: "blur(0px)" }
+          : revealing
+            ? { opacity: [0, 1], filter: ["blur(8px)", "blur(3px)", "blur(0px)"] }
+            : { opacity: 0, filter: "blur(8px)" }}
+        transition={reduced
+          ? { duration: 0 }
+          : revealing
+            ? {
+                opacity: { duration: 0.48, ease: "easeOut" },
+                filter: { duration: revealDuration, times: [0, 0.62, 1], ease: "easeOut" },
+              }
+            : { duration: 0.38, ease: "easeInOut" }}
       >
         {activeSegments.map((seg, idx) => {
           const segLen = seg.text.length;

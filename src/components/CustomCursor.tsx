@@ -49,17 +49,27 @@ export default function CustomCursor() {
 
       setIsHovered(!!isInteractive);
 
-      // 2. Detect if hovering over selectable text or input fields
-      const computedCursor = window.getComputedStyle(target).cursor;
-      const isTextElement = 
-        computedCursor === "text" || 
-        target.tagName === "INPUT" || 
-        target.tagName === "TEXTAREA" ||
-        target.closest("input") ||
-        target.closest("textarea") ||
-        ["P", "SPAN", "H1", "H2", "H3", "H4", "H5", "H6", "LI", "CODE", "PRE"].includes(target.tagName);
+      
+// 2. Show text cursor only over editable text fields
+const field = target.closest("input, textarea");
 
-      setIsOverText(!!isTextElement);
+const isTextInput =
+  field instanceof HTMLInputElement &&
+  ["text", "search", "email", "password", "tel", "url", "number"].includes(field.type) &&
+  !field.disabled &&
+  !field.readOnly;
+
+const isTextArea =
+  field instanceof HTMLTextAreaElement &&
+  !field.disabled &&
+  !field.readOnly;
+
+const isEditable =
+  target instanceof HTMLElement &&
+  target.isContentEditable;
+
+setIsOverText(isTextInput || isTextArea || isEditable);
+
     };
 
     let typingTimeout: NodeJS.Timeout;

@@ -15,7 +15,6 @@
   background: transparent;
   font-family: var(--font-inter), sans-serif;
 }
-
 .section::before {
   content: "";
   position: absolute;
@@ -37,15 +36,6 @@
       rgba(242,217,161,.07) 36%,
       transparent 78%
     );
-}
-
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  /* Fade to transparent before every edge of the section. */
-  background: radial-gradient(ellipse 50% 46% at 50% 54%, rgba(190,145,63,.25) 0%, rgba(180,135,52,.14) 30%, rgba(170,124,40,.035) 70%, transparent 100%);
 }
 .sectionCopy { position: relative; }
 .eyebrow {

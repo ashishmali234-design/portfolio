@@ -75,15 +75,30 @@ const [showScrollTop, setShowScrollTop] = useState(false);
     };
   }, [menuOpen]);
   
-  useEffect(() => {
-    // Redirect large deployment URLs to clean short subdomain to ensure correct copying
-    if (typeof window !== "undefined" && 
-        window.location.hostname !== "ashishmali.vercel.app" && 
-        !window.location.hostname.includes("localhost") &&
-        !window.location.hostname.includes("127.0.0.1")) {
-      window.location.replace("https://ashishmali.vercel.app" + window.location.pathname + window.location.search);
-    }
-  }, []);
+  
+useEffect(() => {
+  if (typeof window === "undefined") return;
+
+  const hostname = window.location.hostname;
+
+  const isPreview =
+    process.env.NEXT_PUBLIC_VERCEL_ENV === "preview" ||
+    hostname.includes("-git-ashli-v5-mobile-update-");
+
+  if (
+    !isPreview &&
+    hostname !== "ashishmali.vercel.app" &&
+    !hostname.includes("localhost") &&
+    !hostname.includes("127.0.0.1")
+  ) {
+    window.location.replace(
+      "https://ashishmali.vercel.app" +
+      window.location.pathname +
+      window.location.search
+    );
+  }
+}, []);
+
 
   useEffect(() => {
     const handleScroll = () => {

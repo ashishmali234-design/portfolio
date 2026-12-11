@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 
 import AshliSearchBar from "./AshliSearchBar";
 
@@ -348,6 +348,8 @@ function getGreeting() {
 }
 
 export default function CustomAIChat() {
+  const reduceWelcomeMotion = useReducedMotion() === true;
+  const welcomeOfferedRef = useRef(false);
   
 const [isOpen, setIsOpen] = useState(false);
 const [isSearchReady, setIsSearchReady] = useState(false);
@@ -427,13 +429,17 @@ const [isSearchReady, setIsSearchReady] = useState(false);
     };
     window.addEventListener("scroll", handleScroll, { passive: true });
 
-    const fallbackTimer = setTimeout(() => {
-      if (window.scrollY < 100) setShowWelcome(true);
-    }, 2500);
+    const offerWelcome = () => {
+      if (!welcomeOfferedRef.current && window.scrollY < 100) {
+        welcomeOfferedRef.current = true;
+        setShowWelcome(true);
+      }
+    };
+    const fallbackTimer = setTimeout(offerWelcome, 2500);
 
     const handleHeroAnimationComplete = () => {
       clearTimeout(fallbackTimer);
-      if (window.scrollY < 100) setShowWelcome(true);
+      offerWelcome();
     };
     window.addEventListener("hero-animation-complete", handleHeroAnimationComplete);
 
@@ -563,7 +569,7 @@ if (isOpen && el) {
     { text: "His experience?", prompt: "How much experience does Ashish have?" },
     { text: "His skills?", prompt: "What skills does Ashish have?" },
     { text: "His projects?", prompt: "What has Ashish worked on?" },
-    { text: "Why hire Ashish?", prompt: "Why should we hire Ashish?" },
+    { text: "Why hire Ashish?", prompt: "Why should you hire Ashish?" },
     { text: "💼 Bajaj Finance", prompt: "Tell me about Ashish's work at Bajaj Finance" },
     { text: "🎬 Prime Video", prompt: "Explain the Prime Video redesign case study" },
     { text: "⚡ His Toolkit", prompt: "What design tools and AI workflows does Ashish use?" },
@@ -769,11 +775,11 @@ if (isOpen && el) {
         
 {showWelcome && !isOpen && !isSearchReady && scrollY < 150 && (
   <motion.div
-    initial={{ opacity: 0, scale: 0.9, y: 15, filter: "blur(5px)" }}
+    initial={reduceWelcomeMotion ? false : { opacity: 0, scale: 0.96, y: 12, filter: "blur(8px)" }}
     animate={{ opacity: 1, scale: 1, y: 0, filter: "blur(0px)" }}
-    exit={{ opacity: 0, scale: 0.95, y: 10, filter: "blur(5px)" }}
+    exit={{ opacity: 0, scale: 0.98, y: 8, filter: "blur(6px)", transition: { duration: reduceWelcomeMotion ? 0 : 0.30, ease: "easeInOut" } }}
 
-            transition={{ type: "spring", stiffness: 350, damping: 25 }}
+            transition={{ duration: reduceWelcomeMotion ? 0 : 0.65, ease: [0.22, 1, 0.36, 1] }}
             className="fixed bottom-[88px] right-6 z-[9998] w-72 p-4 rounded-2xl bg-[#0d0f14]/95 border border-amber-500/20 shadow-[0_10px_30px_rgba(0,0,0,0.6)] backdrop-blur-xl text-left flex gap-3 pointer-events-auto font-inter"
           >
             <div className="absolute -bottom-1.5 right-6 w-3.5 h-3.5 bg-[#0d0f14] border-r border-b border-amber-500/20 transform rotate-45 pointer-events-none" />

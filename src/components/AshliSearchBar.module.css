@@ -236,4 +236,12 @@
 
 @media(max-width:639px) { .input::placeholder { font-size: clamp(12px, 3.5vw, 14px); } }
 
-@media (prefers-reduced-motion: reduce) { .send { transition: none; } }
+/* V6: synchronized composer/avatar reveal without a second floating surface. */
+.surface .composer { transition: flex-basis .72s cubic-bezier(.42,0,.58,1), padding .72s cubic-bezier(.42,0,.58,1), opacity .32s ease .26s, filter .38s ease .26s, visibility 0s; }
+.surface.compact .composer { transition: opacity .22s ease, filter .22s ease, visibility 0s linear .22s; }
+.compact .heroAvatar { transition: opacity .30s ease .30s, visibility 0s; }
+.surface.expanded .composer { transition-delay: 0s; }
+.surface { transition: background-color .32s ease, border-color .32s ease, box-shadow .32s ease; }
+@media (prefers-reduced-motion: reduce) {
+  .send, .surface, .surface .composer, .surface.compact .composer, .compact .heroAvatar { transition: none !important; }
+                     }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { motion, useScroll, useTransform } from "framer-motion";
+import { motion, useScroll, useTransform, useReducedMotion } from "framer-motion";
 import Typewriter from "./Typewriter";
 
 function formatProperCase(raw: string): string {
@@ -22,6 +22,7 @@ function formatProperCase(raw: string): string {
 
 export default function Overlay() {
   const { scrollY } = useScroll();
+  const reduced = useReducedMotion() === true;
 
   const [isHeroVisible, setIsHeroVisible] = useState(true);
   const [isSection2Visible, setIsSection2Visible] = useState(false);
@@ -86,6 +87,11 @@ export default function Overlay() {
   const opacity3 = useTransform(scrollY, [1600, 1800, 2400, 2700], [0, 1, 1, 0]);
   const pointerEvents3 = useTransform(scrollY, (value) => (value >= 1600 && value <= 2700) ? "auto" : "none") as unknown as React.CSSProperties["pointerEvents"];
 
+  // Keep all original scroll positions and fades; blur follows the same progress.
+  const blur1 = useTransform(scrollY, [0, 70, 200], ["blur(0px)", "blur(0px)", "blur(8px)"]);
+  const blur2 = useTransform(scrollY, [400, 600, 1200, 1500], ["blur(8px)", "blur(0px)", "blur(0px)", "blur(8px)"]);
+  const blur3 = useTransform(scrollY, [1600, 1800, 2400, 2700], ["blur(8px)", "blur(0px)", "blur(0px)", "blur(8px)"]);
+
   // Scroll Indicator transforms (Stay visible until scrollytelling completes)
   const scrollIndicatorOpacity = useTransform(scrollY, [0, 2400, 2600], [1, 1, 0]);
 
@@ -95,16 +101,19 @@ export default function Overlay() {
 
         {/* Section 1: Hero (Left Corner / Blank Space Aligned) */}
         <motion.div
-          style={{ y: y1, opacity: opacity1, scale: scale1, pointerEvents: heroPointerEvents }}
+          style={{ y: y1, opacity: opacity1, scale: scale1, filter: reduced ? "none" : blur1, pointerEvents: heroPointerEvents }}
           className="absolute inset-x-5 md:inset-x-24 top-0 bottom-0 -mt-16 md:mt-0 flex flex-col justify-center items-start text-left max-w-2xl"
         >
           <div className="relative w-full p-0">
             {/* Open navy blue gradient glow behind text only in mobile view */}
             <div className="absolute -left-5 w-screen -inset-y-36 bg-[radial-gradient(circle_at_30%_50%,rgba(15,27,61,0.95)_0%,rgba(21,16,43,0.8)_50%,rgba(18,18,18,0)_100%)] md:hidden pointer-events-none z-[-1] blur-3xl" />
             
-            <span className="text-[12px] md:text-sm font-bold tracking-[0.25em] text-white/40 uppercase mb-3 block">
+            <motion.span className="text-[12px] md:text-sm font-bold tracking-[0.25em] text-white/40 uppercase mb-3 block"
+              initial={reduced ? false : { opacity: 0, filter: "blur(6px)" }}
+              animate={{ opacity: 1, filter: "blur(0px)" }}
+              transition={{ duration: reduced ? 0 : 0.65, ease: "easeOut" }}>
               {greetingHeader}
-            </span>
+            </motion.span>
             <h1 className="text-[44px] md:text-8xl font-bold tracking-tight text-white select-none uppercase leading-none min-h-[1.1em]">
               <Typewriter text="Ashish Mali" trigger={isHeroVisible} delay={150} speed={50} />
             </h1>
@@ -153,7 +162,7 @@ export default function Overlay() {
 
         {/* Section 2: Statement (Left-aligned) */}
         <motion.div
-          style={{ y: y2, opacity: opacity2, pointerEvents: pointerEvents2 }}
+          style={{ y: y2, opacity: opacity2, filter: reduced ? "none" : blur2, pointerEvents: pointerEvents2 }}
           className="absolute inset-x-5 md:inset-x-24 top-0 bottom-0 flex flex-col justify-center items-start text-left max-w-2xl"
         >
           <div className="relative w-full p-0">
@@ -195,7 +204,7 @@ export default function Overlay() {
 
         {/* Section 3: Value Prop (Left-aligned) */}
         <motion.div
-          style={{ y: y3, opacity: opacity3, pointerEvents: pointerEvents3 }}
+          style={{ y: y3, opacity: opacity3, filter: reduced ? "none" : blur3, pointerEvents: pointerEvents3 }}
           className="absolute inset-x-5 md:inset-x-24 top-0 bottom-0 flex flex-col justify-center items-start text-left max-w-2xl"
         >
           <div className="relative w-full p-0">

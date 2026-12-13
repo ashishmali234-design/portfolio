@@ -69,7 +69,7 @@ export const metadata: Metadata = {
     description:
       "Explore selected case studies, interactive prototypes, and scalable design systems by Ashish Mali (Ashish C Mali) – Product Designer at Bajaj Finance.",
     url: "https://ashishmali.vercel.app/",
-    siteName: "Ashish Mali",
+siteName: "Ashish C Mali",
     locale: "en_US",
     type: "website",
     images: [
@@ -120,12 +120,13 @@ const websiteSiteNameSchema = {
   "@context": "https://schema.org",
   "@type": "WebSite",
   "@id": "https://ashishmali.vercel.app/#website",
-  name: "Ashish Mali",
-  alternateName: [
-    "Ashish C Mali",
-    "Ashish Mali Portfolio",
-    "Ashish C Mali Portfolio",
-  ],
+name: "Ashish C Mali",
+alternateName: [
+  "Ashish Mali",
+  "Ashish C Mali Portfolio",
+  "Ashish Mali Portfolio",
+  "ashishmali.vercel.app",
+],
   url: "https://ashishmali.vercel.app/",
   description:
     "Official portfolio of Ashish Mali (Ashish C Mali) – Product Designer & UI/UX Specialist.",

@@ -15,28 +15,22 @@
   background: transparent;
   font-family: var(--font-inter), sans-serif;
 }
+
 .section::before {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background:
-    radial-gradient(
-      ellipse 62% 54% at 50% 54%,
-      rgba(201,166,104,.24) 0%,
-      rgba(201,166,104,.14) 34%,
-      rgba(201,166,104,.06) 62%,
-      rgba(201,166,104,.018) 82%,
-      transparent 100%
-    ),
-    radial-gradient(
-      ellipse 44% 30% at 50% 73%,
-      rgba(242,217,161,.16) 0%,
-      rgba(242,217,161,.07) 36%,
-      transparent 78%
-    );
+  background: radial-gradient(
+    ellipse 44% 24% at 50% 66%,
+    rgba(201,166,104,.12) 0%,
+    rgba(201,166,104,.07) 30%,
+    rgba(201,166,104,.025) 60%,
+    rgba(201,166,104,0) 100%
+  );
 }
+
 .sectionCopy { position: relative; }
 .eyebrow {
   color: #c9a668;

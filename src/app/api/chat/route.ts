@@ -678,7 +678,9 @@ export async function POST(request: Request) {
           model: "gpt-4o-mini",
           messages: [{ role: "system", content: getSystemPrompt() }, ...messages],
           temperature: 0.7,
-          max_tokens: 1200,
+          
+max_tokens: 4096,
+
         }),
       });
 
@@ -742,15 +744,38 @@ export async function POST(request: Request) {
             body: JSON.stringify({
               system_instruction: { parts: [{ text: getSystemPrompt() }] },
               contents: geminiMessages,
-              generationConfig: { temperature: 0.7, maxOutputTokens: 1200 },
+              
+generationConfig: {
+  temperature: 0.7,
+  maxOutputTokens: 4096,
+  thinkingConfig: {
+    thinkingBudget: 256
+  }
+},
+
             }),
           }
         );
 
         if (response.ok) {
           const data = await response.json();
-          const text = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
-          if (text) {
+          
+const candidate = data.candidates?.[0];
+
+const text = (candidate?.content?.parts || [])
+  .filter((part: { text?: string; thought?: boolean }) =>
+    !part.thought && typeof part.text === "string"
+  )
+  .map((part: { text?: string }) => part.text || "")
+  .join("")
+  .trim();
+
+if (candidate?.finishReason === "MAX_TOKENS") {
+  console.warn("Ashli: Gemini response truncated.");
+}
+
+if (text && candidate?.finishReason === "STOP") {
+
             await sendInstantAlert({
               userMessage,
               botResponse: text,

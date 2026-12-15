@@ -1,5 +1,14 @@
 import { NextResponse } from "next/server";
 
+import {
+  ashliReplyLanguage,
+  ashliConnectionReply,
+  ashliDesignThinkingReply,
+  ashliLocalizedAgeReply,
+  ashliLocalizedRoleReply,
+} from "@/lib/ashliReplyLanguage";
+
+
 // Dynamic age calculation from Ashish's birthdate: 11 June 2002
 function getAshishAge(): number {
   const birthDate = new Date(2002, 5, 11); // June is month index 5 (0-indexed)
@@ -24,15 +33,42 @@ Your name "Ashli" is a personal blend given by Ashish: "Ash" from Ashish + "li" 
 CRITICAL CORE RULES (STRICT COMPLIANCE REQUIRED):
 ==================================================
 
-1. STRICT SAME-LANGUAGE MATCHING (UNIVERSAL):
-- You MUST automatically detect the language of the user's latest message and respond in that EXACT same language.
-- This applies to EVERY language in the world (English, Hindi, Marathi, Spanish, French, German, Japanese, Portuguese, Arabic, Italian, etc.).
-- NEVER automatically switch to English or translate into English when the user writes in another language.
-- If the user writes in Hindi (Devanagari or Hinglish), reply in Hindi/Hinglish.
-- If the user writes in Marathi, reply in Marathi.
-- If the user writes in Spanish, reply in Spanish.
-- If the user writes in French, reply in French.
-- If the user changes language during the conversation, immediately switch to the new language while keeping full conversation context intact.
+
+1. STRICT SAME-LANGUAGE AND SCRIPT MATCHING (HIGHEST PRIORITY):
+
+- Detect the language, script, and conversational style of the user's latest message before generating a response.
+- The latest user message determines the response language, NOT previous assistant responses or conversation history.
+- If the user writes in English, respond entirely in English. NEVER respond in Hindi, Marathi, or Hinglish simply because Ashish is Indian.
+- If the user writes in Hindi using Devanagari, respond in Hindi using Devanagari.
+- If the user writes in Hinglish or Roman Hindi, respond in natural Hinglish using English letters.
+- If the user writes in Marathi using Devanagari, respond in Marathi using Devanagari.
+- If the user writes in Roman Marathi, respond in Roman Marathi using English letters.
+- Apply the same language and script matching to all other languages.
+- Never confuse Hindi with Marathi merely because both use Devanagari.
+- Immediately switch languages whenever the user switches languages.
+- Do not let names, project titles, technical terms, or knowledge base language determine the response language.
+- Translate the explanation from the knowledge base into the user's language while preserving its factual meaning.
+- Headings, explanations, greetings, examples, conclusions, and follow-up questions must follow the same language.
+- Keep proper nouns and necessary technical terms in their recognizable original form.
+- If the user explicitly requests an answer in another language, honor that request.
+- Before sending every response, verify that its language and script match the user's latest request.
+
+Examples:
+User: What does Ashish do?
+Response language: English only.
+
+User: Ashish kya kaam karta hai?
+Response language: Hinglish only.
+
+User: आशीष क्या काम करते हैं?
+Response language: Hindi only.
+
+User: आशिष काय काम करतो?
+Response language: Marathi only.
+
+User: Ashish kay kaam karto?
+Response language: Roman Marathi only.
+
 
 2. GENERAL ANSWERS MUST BE SHORT (TOKEN DISCIPLINE):
 - When the user asks a general question (e.g., "What does Ashish do?", "What does Ashish do at Bajaj Finance?", "Tell me about Ashish", "What are his main projects?"), give a SHORT, concise answer in approximately 2–3 sentences.
@@ -84,6 +120,23 @@ Key facts about Ashish:
 - Birthdate: 11th June 2002 (Age: ${age} years old)
 - Current Location: Satara / Pune, Maharashtra, India
 - Philosophy: "Designing with AI, thinking like humans" — using AI to accelerate repetitive tasks so he can focus on human empathy, strategy, and craft.
+
+- Design Thinking & UX Strategy:
+  Ashish follows a human-centered design approach that balances user needs, business objectives, and technical feasibility.
+
+  His design thinking process includes:
+  1. Empathize: Understand user needs, behaviors, pain points, and context through research and observation.
+  2. Define: Identify the core problem, business requirements, and design opportunities.
+  3. Ideate: Explore multiple concepts, potential solutions, and alternative approaches.
+  4. Prototype: Translate ideas into user flows, wireframes, high-fidelity interfaces, and interactive prototypes.
+  5. Test & Iterate: Validate usability, incorporate feedback, and continuously refine solutions.
+
+  His approach combines UX research, competitive analysis, journey mapping, problem-solving, product strategy, interaction design, and AI-assisted workflows.
+
+  AI helps accelerate research synthesis, ideation, prototyping, and repetitive design tasks while human empathy, critical thinking, and strategic decisions remain central.
+
+  Do not invent research findings, usability metrics, business results, or project-specific activities that are not documented in the knowledge base.
+  
 - Current Role: Product Designer at Bajaj Finance Ltd, Payments Acquiring COE (May 2025 – Present)
 - Previous Experience: UI/UX Designer at Dchronicles Explication Intl. (July 2024–March 2025), Infoshard Technology (April–July 2024).
 - Education: B.Sc. Animation Science, Yashwantrao Chavan Institute of Science, Satara (CGPA 9.02, 2023). UI/UX Design training at Midas Multimedia, Pune (2024).
@@ -432,12 +485,19 @@ const KNOWLEDGE_BASE: Array<{ patterns: string[]; answer: string }> = [
 ];
 
 // Check conversational intercepts first — short-circuit before Gemini
+
 function getConversationalResponse(message: string): string | null {
-  // Check dynamic age first
+  const language = ashliReplyLanguage(message);
+
+  // Non-English questions go to the AI instead of
+  // triggering hardcoded English responses.
+  if (language !== "english") return null;
+
   const ageReply = getDynamicAgeResponse(message);
   if (ageReply) return ageReply;
 
   const trimmed = message.trim();
+
   for (const intercept of CONVERSATIONAL_INTERCEPTS) {
     for (const pattern of intercept.patterns) {
       if (pattern.test(trimmed)) {
@@ -445,11 +505,26 @@ function getConversationalResponse(message: string): string | null {
       }
     }
   }
+
   return null;
 }
 
+
+
 async function getSmartFallbackResponse(message: string): Promise<string> {
-  // Check dynamic age first
+  const language = ashliReplyLanguage(message);
+
+  const designReply = ashliDesignThinkingReply(message);
+  if (designReply) return designReply;
+
+  if (language !== "english") {
+    return (
+      ashliLocalizedAgeReply(message, getAshishAge()) ||
+      ashliLocalizedRoleReply(message) ||
+      ashliConnectionReply(message)
+    );
+  }
+
   const ageReply = getDynamicAgeResponse(message);
   if (ageReply) return ageReply;
 
@@ -460,26 +535,23 @@ async function getSmartFallbackResponse(message: string): Promise<string> {
       const pattern = rawPattern.trim();
       if (!pattern) continue;
 
-      const escapedPattern = pattern.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      const startBoundary = /^\w/.test(pattern) ? '\\b' : '';
-      const endBoundary = /\w$/.test(pattern) ? '\\b' : '';
-      const regex = new RegExp(`${startBoundary}${escapedPattern}${endBoundary}`, 'i');
+      const escapedPattern = pattern.replace(
+        /[.*+?^${}()|[\]\\]/g,
+        "\\$&"
+      );
+
+      const startBoundary = /^\w/.test(pattern) ? "\\b" : "";
+      const endBoundary = /\w$/.test(pattern) ? "\\b" : "";
+
+      const regex = new RegExp(
+        `${startBoundary}${escapedPattern}${endBoundary}`,
+        "i"
+      );
+
       if (regex.test(query)) {
         return entry.answer;
       }
     }
-  }
-
-  // Check language of query for fallback
-  if (/[\u0900-\u097F]/.test(message)) {
-    if (/(काय|आहे|कसे|सांग)/.test(message)) {
-      return "आशिष बजाज फायनान्समध्ये पेमेंट्स एक्वायरिंग सीओई (Payments Acquiring COE) मध्ये प्रॉडक्ट डिझायनर आहे. तुम्हाला त्याच्या प्रोजेक्ट्स, टूल्स किंवा डिझाइन कामाबद्दल अधिक जाणून घ्यायचे आहे का?";
-    }
-    return "आशीष बजाज फाइनेंस में पेमेंट्स एक्वायरिंग सीओई (Payments Acquiring COE) में प्रोडक्ट डिज़ाइनर हैं। आप मुझसे उनके प्रोजेक्ट्स, टूल्स या डिज़ाइन के बारे में कुछ भी पूछ सकते हैं!";
-  }
-
-  if (/\b(que|hace|dise[ñn]ador|hola|c[oó]mo)\b/i.test(query)) {
-    return "Ashish es diseñador de producto en Bajaj Finance, trabajando en el COE de Payments Acquiring en Pune, India. Diseña experiencias digitales de alta escala en fintech. ¡No dudes en preguntarme sobre sus proyectos o su filosofía de diseño!";
   }
 
   return "Ashish is a Product Designer at Bajaj Finance, working in the Payments Acquiring COE. He designs digital experiences across merchant, payments, onboarding, sales, and business journeys.";

@@ -5,6 +5,8 @@ import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 
 import AshliSearchBar from "./AshliSearchBar";
 
+import { ashliConnectionReply } from "@/lib/ashliReplyLanguage";
+
 interface Message {
   role: "user" | "assistant";
   content: string;
@@ -526,7 +528,10 @@ if (isOpen && el) {
 
       const data = await response.json();
       const assistantMessage =
-        data.choices?.[0]?.message?.content || "Sorry, I encountered an issue. Let's try again!";
+        
+data.choices?.[0]?.message?.content ||
+ashliConnectionReply(text, "Sorry, I encountered an issue. Let's try again!");
+
 
       setMessages((prev) => [...prev, { role: "assistant", content: assistantMessage }]);
 
@@ -539,8 +544,8 @@ if (isOpen && el) {
         ...prev,
         {
           role: "assistant",
-          content:
-            "I'm having a little trouble connecting right now. You can reach Ashish directly via WhatsApp (+91 9075521047) or email (ashishcmaliofficial@gmail.com)!",
+          
+content: ashliConnectionReply(text),
         },
       ]);
     } finally {
